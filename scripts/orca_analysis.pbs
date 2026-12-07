@@ -11,4 +11,4 @@ cd "${PBS_O_WORKDIR:?Submit this job from the repository root}"
 nprocs=$(wc -l < "${PBS_NODEFILE:?Missing TORQUE node file}")
 export OMP_NUM_THREADS="$nprocs"
 
-exec bash scripts/run_orca_analysis.sh "${SOIL_MODEL:-autogluon}"
+exec bash scripts/run_orca_analysis.sh "${SOIL_MODEL:-auto}"

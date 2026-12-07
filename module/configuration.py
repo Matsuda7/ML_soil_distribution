@@ -1,11 +1,19 @@
 """Load shared and target-specific model/prediction settings."""
 import math
-from module.config_io import read_json
+from module.config_io import load_jsonc_config, read_json
 from module.paths import project_path
 
 
+def model_settings_path():
+    path = project_path("config/model.jsonc")
+    return path if path.is_file() else project_path("config/model.json")
+
+
 def _read_json(path):
-    return read_json(project_path(path))
+    if path == "config/model.json":
+        path = model_settings_path()
+    path = project_path(path)
+    return load_jsonc_config(path) if path.suffix == ".jsonc" else read_json(path)
 
 
 def load_model_settings(path="config/model.json"):
@@ -37,7 +45,7 @@ def load_prediction_settings(path):
     for key in ("prediction_depth_m", "observed_depth_tolerance_m"):
         value = model.get(key)
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
-            raise ValueError(f"{key} must be finite and non-negative in config/model.json")
+            raise ValueError(f"{key} must be finite and non-negative in the model settings")
         config[key] = value
     return config
 

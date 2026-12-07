@@ -21,7 +21,7 @@ config/phi/
 | 既存チャンクの扱い | `prediction.json` の existing_chunks |
 | ボーリングCSV・DEM外地点の表示設定 | `prediction.json` |
 | 土壌図・代表物性表 | 固定入力。module/solphyj_features.py内の定数 |
-| 学習深度範囲・N=50の扱い・予測深度 | 共通の `config/model.json` |
+| 学習深度範囲・N=50の扱い・予測深度 | 共通の `config/model.jsonc` |
 | 数値格子の解像度・領域・DEM | 共通の `config/spatial.json` |
 
 features.jsoncはφの実測値を学習する設定ではなく、N値モデルの説明変数設定です。

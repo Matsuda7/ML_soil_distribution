@@ -1,6 +1,6 @@
 # TabPFN用の有効粘着力学習表（02のみ）
 
-config/model.jsonのmodelをtabpfnに変更し、リポジトリ直下で次を実行します。
+config/model.jsoncのmodelをtabpfnに変更し、リポジトリ直下で次を実行します。
 
 ```json
 "model": "tabpfn"
@@ -19,7 +19,7 @@ python 02_prepare_data.py --targets c
 
 既存c_model_a.prepareを出力先だけ変えて再利用します。CU-bar/CDの実測有効粘着力（kPa）、
 不正値・重複・DEM外・学習深度の除外、地形/地質/土壌区分の付与と孔グループを共通化しています。
-共有設定はconfig/c/features.jsonc・config/model.json・config/validation.json・config/spatial.jsonです。
+共有設定はconfig/c/features.jsonc・config/model.jsonc・config/validation.json・config/spatial.jsonです。
 説明変数を勝手に増減せず、合成データや疑似目的変数も追加しません。
 
 n_valueが選択されていれば、config/c/n_distribution.jsonで指定する完了済みN分布を参照します。
@@ -56,7 +56,7 @@ N分布のsource.json・read_summary.jsonもmetadata内のn_distribution_source�
 既存の旧出力ディレクトリは変更しません。今後の実行で作る新しいディレクトリに適用します。
 失敗した場合はmetadataに失敗条件を記録し、中間ファイル・診断JSON/CSVを残します。
 完成した学習表のstatusがpreparedであることを確認してから次工程へ渡してください。
-03はこの学習表とmetadataを入力に使います。モデル版・ローカル重みはconfig/model.jsonのtabpfnで指定します。
+03はこの学習表とmetadataを入力に使います。モデル版・ローカル重みはconfig/model.jsoncのtabpfnで指定します。
 
 今回、前処理・テスト・学習・推論・解析は実行していません。
 

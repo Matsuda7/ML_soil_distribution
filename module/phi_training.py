@@ -640,7 +640,8 @@ def _main() -> None:
     metrics["training_dataset"] = str(INPUT_CSV)
     metrics["feature_selection"] = "config/phi/features.jsonc"
     metrics["model_config"] = str(MODEL_CONFIG)
-    metrics["shared_model_config"] = "config/model.json"
+    from module.configuration import model_settings_path
+    metrics["shared_model_config"] = str(model_settings_path().relative_to(project_path(".")))
     metrics["model_settings"] = {**model_config, 'numeric_features': numeric_features,
                                  'categorical_features': categorical_features}
     metrics["excluded_dependent_features"] = [

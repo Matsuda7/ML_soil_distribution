@@ -45,7 +45,7 @@ N分布の深度とc分布の予測深度が異なる場合も、指定された
 | c評価の方式・分割比率・シード | 共通のconfig/validation.json |
 | 入力チャンク・表示間隔・テキスト出力・XGBoostパラメータ上書き | prediction.json |
 | 使用するN値分布 | n_distribution.json |
-| 学習深度・c分布の予測深度 | 共通のconfig/model.json |
+| 学習深度・c分布の予測深度 | 共通のconfig/model.jsonc |
 | 格子・領域・DEM | 共通のconfig/spatial.json |
 
 設定中のパスはリポジトリ直下からの相対パスです。prediction.jsonのmodel_configは説明変数ファイルを指します。

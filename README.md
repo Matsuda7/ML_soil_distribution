@@ -32,7 +32,7 @@ module/                      # 共通処理と各工程の実装
   backends/xgboost.py        # XGBoost固有の前処理・学習・推論の接続
   model_backend.py           # model.jsonによるモデル選択
 config/                      # モデル間で共有する設定
-  model.json                 # 使用モデル・学習深度・予測深度
+  model.jsonc                # 使用モデル・学習深度・予測深度
   pipeline.jsonc             # 対象・実行工程・再利用モデル
   validation.json            # 共通の検証条件
   spatial.json               # 格子・DEM・座標系
@@ -189,7 +189,7 @@ propの範囲外は全体で24地点。試料深度別の試験は同じ孔・�
 説明変数は `config/gamma/features.jsonc` で選択します。現在のno_n経路では、
 depth、sample_elevation、slope、curvatureと、symbol、jshis_jcode、soil_inventory_ssgを使用します。
 同ファイルにn_valueがあっても、no_n経路では除外されます。
-`config/model.json` の prediction_depth_mを変更できます。
+`config/model.jsonc` の prediction_depth_mを変更できます。
 湿潤・乾燥密度[g/cm³]を9.80665倍して単位体積重量[kN/m³]に変換し、`gamma_kind` で選んだ側だけ学習します。
 密度のみのXML試験も収集し、欠損・不正値・DEM範囲外の除外記録を残します。
 学習表は data/training/xgboost/gamma/、モデルと結果は results/YYYYMMDD/gamma_wet/ または gamma_dry/ に保存します。
@@ -237,7 +237,7 @@ config/
     stage2/              # 二段階モデルの独立設定
 ```
 
-φ・c・γはconfig/spatial.jsonを共有します。共通の学習深度・予測深度はconfig/model.jsonで指定します。
+φ・c・γはconfig/spatial.jsonを共有します。共通の学習深度・予測深度はconfig/model.jsoncで指定します。
 設定項目と編集先は[cの案内](config/c/README.md)、[γの案内](config/gamma/README.md)、[φ・Nの案内](config/phi/README.md)を参照してください。
 γのobserved_vs_predicted.pngには評価用データのR²を左上に表示します（φには既に表示あり）。
 γ分布図のタイトルは英語、軸はメートルです。北を上にした図で、平面直角座標系VIIの
@@ -294,7 +294,7 @@ c・φも含めて最初から実行する場合は `python run_analysis.py --ga
 ## 深度を指定する二段階の湿潤γモデル
 
 深度を加えた第一段階B・C・Dの疑似γを用い、第二段階のF4_AVS_JCODEにも深度を追加する独立コマンドです。
-`config/model.json` の `prediction_depth_m` に地表からの深度（m）を指定します。
+`config/model.jsonc` の `prediction_depth_m` に地表からの深度（m）を指定します。
 
 ```bash
 python -m module.gamma_stage2_distribution --stage all
@@ -306,7 +306,7 @@ python -m module.gamma_stage2_distribution --stage all
 
 ### 分布図の実測点
 
-N値・γ・cの予測深度は `config/model.json` の `prediction_depth_m`（m）で共通指定します。
+N値・γ・cの予測深度は `config/model.jsonc` の `prediction_depth_m`（m）で共通指定します。
 `observed_depth_tolerance_m`（m、初期値1.0）は、実測点を重ねる深度の許容幅です。
 予測深度±許容幅の両端を含め、同一座標では予測深度に最も近い試料を選び、同距離なら平均します。
 学習用に絞る前の元実測データを使用します。ただし値・深度・座標が不正な試料は除外し、cは有効粘着力、γは密度から換算した対象の湿潤／乾燥単位体積重量を使用します。
@@ -316,7 +316,7 @@ N値・γ・cの予測深度は `config/model.json` の `prediction_depth_m`（m
 
 ## 工程別の実行とモデル選択
 
-`config/model.json` の `model` を `"xgboost"` に設定します。
+`config/model.jsonc` の `model` を `"xgboost"` に設定します。
 将来の別モデルはmodule/backends/へ実装し、共通工程の入口はそのまま使用する設計です。
 現在はXGBoostの全工程とTabPFNのc前処理・学習検証・分布作成（02・03・04）に対応しています。
 
@@ -340,7 +340,7 @@ cだけなら最新の完了済みφ結果を選びます。各試料の深度�
 
 ## TabPFN用の有効粘着力学習データ
 
-config/model.jsonのmodelをtabpfnに変更し、`python 02_prepare_data.py --targets c` で学習表を作成します。
+config/model.jsoncのmodelをtabpfnに変更し、`python 02_prepare_data.py --targets c` で学習表を作成します。
 出力形式・欠損値・N分布の扱いは[TabPFN用c前処理](docs/tabpfn_c_preparation.md)を参照してください。
 今回、前処理・学習・推論は実行していません。
 
