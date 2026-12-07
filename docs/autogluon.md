@@ -67,7 +67,16 @@ python 04_create_distributions.py --model autogluon --targets gamma --gamma-kind
 
 ## orcaのPBS実行
 
-GitHubに反映された実装をorcaの作業コピーに取り込み、上記と同じ仮想環境を作成します。対象表と格子入力がorca上の設定パスに存在することを確認してください。PBSリソース指定は既存の [TabPFNベンチマーク](../benchmark/benchmark_tabpfn.sh) と同じ形式です。キューに応じてCPU・壁時計時間を調整し、`train.jsonc` の `resources.num_cpus` は割り当て以下に設定します。
+orcaでは次のコマンドで、既存のφ学習表から03・04を起動できます。
+
+```bash
+git pull --ff-only
+bash scripts/run_orca_autogluon.sh
+```
+
+スクリプトは使えるAutoGluon環境を再利用します。初回は依存をインストールし、標準ライブラリを読み込めるPython 3.12がなければ `uv` で専用のPythonを用意します。初回の導入にはパッケージ取得先への接続が必要です。計算ノードから取得できない場合は、取得できるノードで `bash scripts/run_orca_autogluon.sh --plan` を先に実行してください。 `--plan` は環境の準備と実行計画の表示を行います。学習表がまだなければ、表示された環境のPythonで02を実行してから起動します。
+
+PBSリソース指定は既存の [TabPFNベンチマーク](../benchmark/benchmark_tabpfn.sh) と同じ形式です。キューに応じてCPU・壁時計時間を調整し、`train.jsonc` の `resources.num_cpus` は割り当て以下に設定します。
 
 リポジトリ直下から投入するφの例です。
 
@@ -84,8 +93,7 @@ cd "${PBS_O_WORKDIR:?Submit from repository root}"
 mkdir -p logs
 exec >"logs/autogluon_${PBS_JOBID}.log" 2>&1
 export MPLBACKEND=Agg
-.venvs/autogluon/bin/python -u 03_train_validate.py --model autogluon --targets phi
-.venvs/autogluon/bin/python -u 04_create_distributions.py --model autogluon --targets phi
+bash scripts/run_orca_autogluon.sh
 PBS
 ```
 
