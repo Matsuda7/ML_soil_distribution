@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+# TORQUE single-node analysis job. Submit from the repository root.
+#PBS -N soil_analysis
+#PBS -l nodes=1:ppn=128:same03
+#PBS -l walltime=500:00:00
+#PBS -e ./stderr/
+#PBS -o ./stdout/
+
+set -eu
+cd "${PBS_O_WORKDIR:?Submit this job from the repository root}"
+nprocs=$(wc -l < "${PBS_NODEFILE:?Missing TORQUE node file}")
+export OMP_NUM_THREADS="$nprocs"
+
+exec bash scripts/run_orca_analysis.sh "${SOIL_MODEL:-autogluon}"

@@ -67,34 +67,26 @@ python 04_create_distributions.py --model autogluon --targets gamma --gamma-kind
 
 ## orcaのPBS実行
 
-orcaでは次のコマンドで、既存のφ学習表から03・04を起動できます。
+GitHubから取り込み、対象の学習表と格子入力を用意します。既定では両手法が同じφの設定を使い、03の学習・評価と04の分布推定を行います。
 
 ```bash
 git pull --ff-only
-bash scripts/run_orca_autogluon.sh
+mkdir -p stdout stderr
+
+# 実行する手法を選んで、どちらか一方を投入
+qsub -N ag_phi -v SOIL_MODEL=autogluon scripts/orca_analysis.pbs
+qsub -N xgb_phi -v SOIL_MODEL=xgboost scripts/orca_analysis.pbs
 ```
 
-スクリプトは使えるAutoGluon環境を再利用します。初回は依存をインストールし、標準ライブラリを読み込めるPython 3.12がなければ `uv` で専用のPythonを用意します。初回の導入にはパッケージ取得先への接続が必要です。計算ノードから取得できない場合は、取得できるノードで `bash scripts/run_orca_autogluon.sh --plan` を先に実行してください。 `--plan` は環境の準備と実行計画の表示を行います。学習表がまだなければ、表示された環境のPythonで02を実行してから起動します。
+PBSスクリプトは提示されたTORQUE設定の `nodes=1:ppn=128:same03`、`walltime=500:00:00`、標準出力・標準エラーの保存先を使います。作業場所は投入元の `PBS_O_WORKDIR` です。`OMP_NUM_THREADS` には割当スロット数を設定します。実際の学習並列度は各手法の設定にも従います。φのXGBoostは既存の `n_jobs=4` を使用します。
 
-PBSリソース指定は既存の [TabPFNベンチマーク](../benchmark/benchmark_tabpfn.sh) と同じ形式です。キューに応じてCPU・壁時計時間を調整し、`train.jsonc` の `resources.num_cpus` は割り当て以下に設定します。
-
-リポジトリ直下から投入するφの例です。
+初回は依存をインストールし、使えるPython 3.12がなければ `uv` で専用のPythonを用意します。計算ノードからパッケージを取得できない場合は、取得できるノードで、投入する手法の環境を先に準備してください。
 
 ```bash
-qsub <<'PBS'
-#!/bin/bash
-#PBS -N ag_phi
-#PBS -l nodes=1:ppn=16
-#PBS -l walltime=24:00:00
-#PBS -j oe
-set -euo pipefail
-cd "${PBS_O_WORKDIR:?Submit from repository root}"
-: "${PBS_JOBID:?Run via PBS}"
-mkdir -p logs
-exec >"logs/autogluon_${PBS_JOBID}.log" 2>&1
-export MPLBACKEND=Agg
-bash scripts/run_orca_autogluon.sh
-PBS
+bash scripts/run_orca_analysis.sh autogluon --plan
+bash scripts/run_orca_analysis.sh xgboost --plan
 ```
+
+`--plan` は環境の準備と実行計画の表示を行います。学習表が未作成の場合は、対象手法の環境で先に02を実行します。既存の `bash scripts/run_orca_autogluon.sh` も利用できます。別のパイプライン設定を使う場合は `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.gamma.jsonc scripts/orca_analysis.pbs` のように指定します。
 
 APIの対応範囲は [AutoGluon 1.4.0 TabularPredictor.fit](https://auto.gluon.ai/1.4/api/autogluon.tabular.TabularPredictor.fit.html) と [v1.4.0実装](https://github.com/autogluon/autogluon/blob/v1.4.0/tabular/src/autogluon/tabular/predictor/predictor.py) を参照してください。
