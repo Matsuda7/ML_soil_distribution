@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from module.paths import project_path
-from module.gamma_config import grid_shape
+from module.raster import grid_shape
 from module.raster import read_binary_mask, boundary_segments
 
 

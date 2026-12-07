@@ -23,7 +23,7 @@ class RunArtifactsTests(unittest.TestCase):
                     raise PermissionError('temporary lock')
                 return replace(source, destination)
 
-            with patch.object(Path, 'replace', locked_once), patch('module.run_artifacts.sleep') as wait:
+            with patch.object(Path, 'replace', locked_once), patch('module.config_io.sleep') as wait:
                 write_json(path, {'status': '推論中'})
             self.assertEqual(read_json(path), {'status': '推論中'})
             wait.assert_called_once_with(0.1)
@@ -34,7 +34,7 @@ class RunArtifactsTests(unittest.TestCase):
             path = Path(tmp)/'progress.json'
             write_json(path, {'status': 'old'})
             with patch.object(Path, 'replace', side_effect=PermissionError('locked')) as replace, \
-                    patch('module.run_artifacts.sleep') as wait:
+                    patch('module.config_io.sleep') as wait:
                 with self.assertRaises(PermissionError):
                     write_json(path, {'status': 'new'})
             self.assertEqual(replace.call_count, 6)
@@ -45,7 +45,7 @@ class RunArtifactsTests(unittest.TestCase):
     def test_json_other_io_errors_are_not_retried(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch.object(Path, 'replace', side_effect=OSError('disk error')), \
-                    patch('module.run_artifacts.sleep') as wait:
+                    patch('module.config_io.sleep') as wait:
                 with self.assertRaises(OSError):
                     write_json(Path(tmp)/'progress.json', {})
             wait.assert_not_called()

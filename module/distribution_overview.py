@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from module.paths import project_path
 from module.full_distribution import atomic_json, plot_matrix, now
-from module.gamma_config import grid_shape
+from module.raster import grid_shape
 from module.raster import read_binary_mask
 
 

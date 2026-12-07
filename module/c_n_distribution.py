@@ -4,12 +4,9 @@ import json
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from module.config_io import read_json
 from module.paths import RESULTS, project_path
-from module.gamma_config import grid_shape
-
-
-def read_json(path):
-    return json.loads(Path(path).read_text(encoding='utf-8'))
+from module.raster import grid_shape
 
 
 def select_source(options, current_run=None):
@@ -31,8 +28,11 @@ def select_source(options, current_run=None):
         if not candidates:
             raise FileNotFoundError('No completed phi/N distribution found. Run phi first.')
         run = max(candidates)[2]
-    if read_json(run / 'run_summary.json').get('status') != 'complete':
+    summary = read_json(run / 'run_summary.json')
+    if summary.get('status') != 'complete':
         raise ValueError(f'N distribution is not complete: {run}')
+    if summary.get('compatible_n_grid') is False:
+        raise ValueError(f'N distribution requires corrected N predictions with coordinates: {run}')
     config = read_json(run / 'config.json')
     chunks = sorted((run / 'grid/chunks').glob('N_value_10m_*.csv.gz'))
     if not chunks and (run / 'grid/N_value_10m.csv.gz').is_file():

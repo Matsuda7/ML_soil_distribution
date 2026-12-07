@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 from pyproj import Transformer
 from module.paths import project_path
-from module.gamma_config import grid_shape
+from module.raster import grid_shape
 from module.terrain import load_or_create_dem_cache, sample_terrain_features
 from module.spatial_features import load_geology, load_regional_jshis, attach_spatial_attributes
 from module.xgb_common import prepare_feature_frame

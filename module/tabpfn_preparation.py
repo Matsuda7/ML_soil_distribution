@@ -4,23 +4,7 @@ from importlib.metadata import version, PackageNotFoundError
 from pathlib import Path
 from uuid import uuid4
 from zoneinfo import ZoneInfo
-import hashlib
-import json
-
-
-def _sha256(path):
-    digest = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def _write(path, payload):
-    path=Path(path)
-    temporary=path.with_suffix(path.suffix+'.tmp')
-    temporary.write_text(json.dumps(payload, ensure_ascii=False, indent=2, default=str)+'\n', encoding='utf-8')
-    temporary.replace(path)
+from module.config_io import sha256 as _sha256, write_json as _write
 
 
 def export_tables(data, numeric, categorical, output):

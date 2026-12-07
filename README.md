@@ -43,15 +43,15 @@ config/                      # モデル間で共有する設定
 
 ## 使い方
 
-Python環境へ `requirements.txt` の依存を導入します。
+手法ごとのPython環境と元データの配置は [再現手順](docs/reproducibility.md) を参照してください。φのAutoGluon学習・分布作成には専用の実行設定を使います。
 
 ```bash
-python -m pip install -r requirements.txt
-python run_analysis.py --plan
-python run_analysis.py
+bash scripts/setup_environment.sh autogluon
+.venvs/autogluon/bin/python run_analysis.py --model autogluon --config config/pipeline.autogluon-phi.jsonc --plan
+.venvs/autogluon/bin/python run_analysis.py --model autogluon --config config/pipeline.autogluon-phi.jsonc
 ```
 
-出力対象は `config/pipeline.jsonc` の `targets` で指定します。現在の設定はc（モデルA）・gamma・phiです。
+出力対象は `config/pipeline.jsonc` の `targets` で指定します。選択肢はc（モデルA）・gamma・phiです。
 既存の `sources`・`soiltest_bbox` はそのままにして、この項目だけ編集してください。
 
 ```json
@@ -67,7 +67,7 @@ python run_analysis.py
 `--plan` でも同じ優先順位で対象を確認できます。
 `targets` 未記載の旧設定は3種類すべてとして扱います。
 空リストや `c`・`phi`・`gamma` 以外の名前は解析開始前にエラーになります。
-重複指定は1回にまとめます。c・γの分布モデルが未実装である点は変わりません。
+重複指定は1回にまとめます。
 
 段階・対象を指定する例：
 
@@ -354,3 +354,7 @@ TabPFNの03は `python 03_train_validate.py --targets c` で実行します。
 
 TabPFNの04は `python 04_create_distributions.py --targets c` です。
 03の保存モデルと02のN分布を再利用します。[04の出力と条件](docs/tabpfn_c_prediction.md)を参照してください。
+
+## AutoGluon
+
+既存の学習データから `--model autogluon` で φ / c′ / γ を推定できます。環境構築、設定、評価出力、orcaの実行方法は [AutoGluonの実行手順](docs/autogluon.md) を参照してください。

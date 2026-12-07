@@ -4,7 +4,6 @@ from zoneinfo import ZoneInfo
 from importlib.metadata import version, PackageNotFoundError
 from pathlib import Path
 from time import perf_counter
-import hashlib
 import json
 import platform
 import os
@@ -14,24 +13,13 @@ import uuid
 import joblib
 import numpy as np
 import pandas as pd
+from module.config_io import sha256, write_json
 from module.paths import project_path, RESULTS, ROOT
 from module.xgb_common import build_preprocessor, load_jsonc_config
 from module.gamma_features import model_frame
 from module.comparison_data import load_target, spatial_folds, TARGETS
 from module.comparison_models import build_model, predict_batches, save_model
 from module.comparison_reporting import metrics, plots
-
-
-def write_json(path, value):
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str) + '\n', encoding='utf-8')
-
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with open(path, 'rb') as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def environment():
@@ -97,8 +85,8 @@ def evaluate_target(name, spec, config, output):
                 table['actual'] = data.loc[test, target].to_numpy()
                 table['predicted'] = pred; table['residual'] = pred - table.actual
                 if name == 'N':
-                    from module.phi_prediction import PHI_MAX_DEG
-                    table['predicted_phi_deg'] = np.minimum(np.sqrt(15 * np.clip(pred, 0, 50)) + 15, PHI_MAX_DEG)
+                    from module.soil_properties import n_to_phi
+                    table['predicted_phi_deg'] = n_to_phi(pred)
                     table['phi_reference_type'] = 'conversion_only_no_observed_phi_evaluation'
                 score = dict(target=name, model=model_name, fold=int(fold),
                              **metrics(table.actual, pred), train_rows=int(train.sum()), test_rows=int(test.sum()),

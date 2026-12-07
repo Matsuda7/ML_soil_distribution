@@ -5,19 +5,10 @@ replace a file atomically when refreshing it. Existing imports are never silentl
 replaced, and source project directories are not modified.
 """
 from __future__ import annotations
-import hashlib
-import json
 import os
 from pathlib import Path
+from module.config_io import read_json, sha256 as fingerprint, write_json
 from module.paths import ROOT, RAW, CACHE, LOGS, project_path
-
-
-def fingerprint(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open('rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def import_file(source: Path, destination: Path) -> dict:
@@ -55,14 +46,12 @@ def collect(config: dict, download: bool = False) -> dict:
               '--metadata-dir', str(ROOT / 'data/boring'), '--log-dir', str(LOGS),
               '--bbox', config['soiltest_bbox']])
     manifest_path = RAW / 'collection_manifest.json'
-    previous = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.is_file() else {'files': []}
+    previous = read_json(manifest_path) if manifest_path.is_file() else {'files': []}
     manifest = {item['path']: item for item in previous['files']}
     for record in records:
         manifest[record['path']] = {**manifest.get(record['path'], {}), **record}
     RAW.mkdir(parents=True, exist_ok=True)
-    temporary = manifest_path.with_suffix('.tmp')
-    temporary.write_text(json.dumps({'files': list(manifest.values())}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    temporary.replace(manifest_path)
+    write_json(manifest_path, {'files': list(manifest.values())})
     return {'files': records}
 
 

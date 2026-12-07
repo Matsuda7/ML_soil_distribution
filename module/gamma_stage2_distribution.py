@@ -11,7 +11,7 @@ from pyproj import Transformer
 from xgboost import XGBRegressor
 
 from module.paths import project_path
-from module.gamma_config import grid_shape
+from module.raster import grid_shape
 from module.gamma_features import load_dem, geographic_context, terrain_at, model_frame
 from module.gamma_prediction import predict_grid
 from module.gamma_stage2 import exclude_heldout, regenerate

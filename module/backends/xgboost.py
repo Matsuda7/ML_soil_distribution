@@ -1,8 +1,10 @@
 """XGBoost hooks: prepare, train/validate, and saved-model distribution."""
 from pathlib import Path
 import json
+from module.configuration import saved_prediction_settings
 from module.paths import project_path
-from module.run_artifacts import read_json, write_json, archive_grid, training_record
+from module.config_io import read_json, write_json
+from module.run_artifacts import archive_grid, training_record
 
 NAME = 'xgboost'
 
@@ -58,35 +60,6 @@ def train(target, gamma_kind=None, n_distribution_run=None, config_override=None
     return result
 
 
-def _prediction_config(target, run):
-    from module.configuration import load_prediction_settings
-    saved = read_json(run/('training_config.json' if (run/'training_config.json').is_file() else 'config.json'))
-    if saved.get('estimator','xgboost') != NAME:
-        raise ValueError('Saved model belongs to a different estimator')
-    current = load_prediction_settings(f'config/{target}/prediction.json')
-    spatial = saved.get('spatial',saved)
-    for key in ('grid_crs','grid_spacing_m','property_mask_bounds'):
-        if spatial[key] != current[key]:
-            raise ValueError(f'Prediction {key} differs from saved training context; train with the intended spatial settings')
-    for key in ('grid_input','dem_input','property_mask'):
-        if project_path(spatial[key]).resolve() != project_path(current[key]).resolve():
-            raise ValueError(f'Prediction {key} differs from saved training context')
-    size = current.get('input_chunk_size')
-    if type(size) is not int or size < 1:
-        raise ValueError('input_chunk_size must be a positive integer')
-    import math
-    ratio = current['display_spacing_m']/float(current['grid_spacing_m'])
-    if not math.isfinite(ratio) or ratio < 1 or not math.isclose(ratio,round(ratio)):
-        raise ValueError('display_spacing_m must be a positive multiple of grid spacing')
-    # Feature/soil/model settings come from training. Only explicit prediction knobs can change.
-    for key in ('prediction_depth_m','observed_depth_tolerance_m','input_chunk_size','display_spacing_m',
-                'write_text_matrix','create_distribution','n_plot_min','n_plot_max',
-                'include_outside_dem_boreholes','outside_dem_fill_value','existing_chunks'):
-        if key in current: saved[key] = current[key]
-    saved['output_dir'] = str(run)
-    return saved
-
-
 def _load_regressor(directory):
     import joblib
     from xgboost import XGBRegressor
@@ -101,7 +74,7 @@ def predict(target, run, max_chunks=None, n_distribution_run=None):
     status,_ = training_record(run,target)
     if status.get('status') != 'trained' or status.get('estimator') != NAME or status.get('target') != target:
         raise ValueError('Stage 04 requires a compatible completed stage-03 model')
-    config = _prediction_config(target,run)
+    config = saved_prediction_settings(target, run, NAME)
     if target == 'phi':
         from module import phi_prediction
         config.update(model_dir=run/'model', output_chunk_dir=run/'grid/chunks',

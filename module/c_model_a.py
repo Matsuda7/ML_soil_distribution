@@ -14,7 +14,7 @@ from module.configuration import load_model_settings, load_prediction_settings
 from module.model_reporting import save_model_reports
 from module.xgb_common import load_model_config, build_preprocessor, build_regressor, regression_metrics
 from module.gamma_features import load_dem, terrain_at, geographic_context, enrich, model_frame
-from module.gamma_config import grid_shape
+from module.raster import grid_shape
 from module.validation import validate_config, split_data, save_split
 
 SOURCE_REFERENCE='https://www.pref.yamaguchi.lg.jp/uploaded/attachment/189665.pdf'

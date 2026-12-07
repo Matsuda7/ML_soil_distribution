@@ -24,7 +24,7 @@
 - `memory_saving_mode=True` はキャッシュengineにも渡され、推論時のメモリ節約処理に使われます。
   キャッシュ構築時には学習コンテキスト全体が必要で、KVキャッシュ自体のメモリをなくすものではありません。
 
-確認対象はローカル `.venv-tabpfn/lib/python3.12/site-packages/tabpfn/` の2.2.1ソースです。
+確認対象はローカル `.venvs/tabpfn/lib/python3.12/site-packages/tabpfn/` の2.2.1ソースです。
 公式配布元: https://pypi.org/project/tabpfn/2.2.1/ 、公式リポジトリ: https://github.com/PriorLabs/TabPFN 。
 新しい版のAPI仕様を2.2.1に流用しません。CPUでの実動作・必要RAM・数値一致はorca実測で判定します。
 
@@ -80,7 +80,7 @@ CLIから `--run`, `--cpu-threads`, `--prediction-rows`, `--batch-sizes` も上�
 例（**計算ノードで実行**）:
 
 ```bash
-.venv-tabpfn/bin/python -u benchmark/benchmark_tabpfn.py \
+.venvs/tabpfn/bin/python -u benchmark/benchmark_tabpfn.py \
   --config benchmark/config.json --cpu-threads 16 --prediction-rows 10000 \
   --batch-sizes 256 512 1024 2048
 ```
@@ -158,7 +158,7 @@ ssh matsuda@orca
 cd /home/matsuda/XGB_soil_setting_orca
 git status --short
 git pull --ff-only                    # 本番で使用中のコードの更新タイミングにも注意
-source .venv-tabpfn/bin/activate
+source .venvs/tabpfn/bin/activate
 python -m pip show tabpfn torch        # 更新・インストールはしない
 ```
 

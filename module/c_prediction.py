@@ -7,20 +7,23 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from module.paths import project_path
-from module.gamma_config import grid_shape
-from module.gamma_prediction import grid_indices
 from module.gamma_features import load_dem, geographic_context, enrich, model_frame
-from module.raster import read_binary_mask, boundary_segments, save_text_matrix
+from module.raster import grid_indices, grid_shape, read_binary_mask, boundary_segments, save_text_matrix
 
 
-def predict_grid(config,model,transform,metrics,output,n_artifact=None,feature_builder=None):
+def predict_grid(config,model,transform,metrics,output,n_artifact=None,feature_builder=None,max_chunks=None):
     output.mkdir(parents=True,exist_ok=True)
     if any(output.iterdir()): raise FileExistsError('Model A grid output must be empty')
     chunks=output/'chunks';chunks.mkdir()
+    options=config.get('prediction_output',{})
+    corrected=options.get('save_corrected_predictions',True)
     spatial=config['spatial'];shape=grid_shape(spatial)
     mask=read_binary_mask(project_path(spatial['property_mask']),shape)
-    grid=np.lib.format.open_memmap(output/'c_effective_kpa.npy',mode='w+',dtype=np.float32,shape=shape)
-    grid[:]=np.nan;seen=np.zeros(shape,dtype=bool)
+    grid=None
+    if corrected:
+        grid=np.lib.format.open_memmap(output/'c_effective_kpa.npy',mode='w+',dtype=np.float32,shape=shape)
+        grid[:]=np.nan
+    seen=np.zeros(shape,dtype=bool)
     raw_grid=None
     if config.get('retain_raw_predictions',False):
         raw_grid=np.lib.format.open_memmap(output/'c_effective_raw_kpa.npy',mode='w+',dtype=np.float32,shape=shape)
@@ -29,7 +32,11 @@ def predict_grid(config,model,transform,metrics,output,n_artifact=None,feature_b
     total=0;outside=0;zero=0;negative=0
     reader=pd.read_csv(project_path(spatial['grid_input']),sep=r'\s+',header=None,
                        names=['x','y','legacy_z','legacy_bedrock'],usecols=[0,1],chunksize=config['input_chunk_size'])
+    partial=False
     for number,points in enumerate(reader,start=1):
+        if max_chunks is not None and number>max_chunks:
+            partial=True
+            break
         points=points.apply(pd.to_numeric,errors='coerce')
         xi,yi,inside=grid_indices(points,spatial,shape)
         active=np.zeros(len(points),dtype=bool);active[inside]=mask[yi[inside],xi[inside]]!=0
@@ -51,9 +58,14 @@ def predict_grid(config,model,transform,metrics,output,n_artifact=None,feature_b
         raw_values=values
         if raw_grid is not None:raw_grid[yi,xi]=raw_values
         negative+=int((values<0).sum());values=np.maximum(values,0.)
-        grid[yi,xi]=values;seen[yi,xi]=True
-        table=points[['x','y','depth']].copy();table['c_effective_kpa']=values
-        if raw_grid is not None:table['c_effective_raw_kpa']=raw_values
+        if grid is not None: grid[yi,xi]=values
+        seen[yi,xi]=True
+        columns=['x','y'] if options.get('save_coordinates',True) else []
+        if options.get('save_depth',True): columns.append('depth')
+        table=points[columns].copy()
+        if corrected: table['c_effective_kpa']=values
+        if raw_grid is not None or options.get('save_raw_predictions',False):
+            table['c_effective_raw_kpa']=raw_values
         table['elevation']=frame.elevation
         if n_artifact is not None:
             for name in ('n_value','n_distribution_depth_m','n_grid_distance_m'): table[name]=frame[name]
@@ -62,8 +74,9 @@ def predict_grid(config,model,transform,metrics,output,n_artifact=None,feature_b
         total+=len(points)
         print(f'{config.get("plot_model_label","Model A")} chunk {number}: total={total:,}',flush=True)
     if raw_grid is not None:raw_grid.flush()
-    grid.flush();missing=int(np.count_nonzero((mask!=0)&~seen))
-    report={'status':'complete' if total>0 and missing==0 else 'incomplete','model':'A',
+    if grid is not None: grid.flush()
+    missing=int(np.count_nonzero((mask!=0)&~seen))
+    report={'status':'complete' if not partial and total>0 and missing==0 else 'incomplete','model':'A',
             'prediction_depth_m':config['prediction_depth_m'],'predicted_points':total,
             'missing_active_cells':missing,'outside_grid_rows':outside,'prop_zero_rows_skipped':zero,
             'negative_predictions_clipped_to_zero':negative,'unit':'kPa','shape':list(shape),
@@ -72,7 +85,7 @@ def predict_grid(config,model,transform,metrics,output,n_artifact=None,feature_b
             'matrix_orientation':'rows northward; columns eastward','nodata':'NaN',
             'depth_outside_training_range':not(metrics['training_depth_range_m'][0]<=config['prediction_depth_m']<=metrics['training_depth_range_m'][1])}
     if raw_grid is not None:report['raw_prediction_matrix']='c_effective_raw_kpa.npy'
-    if report['status']=='complete':
+    if report['status']=='complete' and corrected:
         if config.get('write_text_matrix',True):
             save_text_matrix(output/'c_effective_kpa.txt.gz',grid,mask)
         plot_grid(config, grid, mask, output)
@@ -93,8 +106,14 @@ def plot_grid(config, grid, mask, output):
     from module.observed_overlay import add_overlay
     add_overlay(ax,image,'c',config,output/'c_observed_overlay.csv')
     ax.add_collection(LineCollection(boundary_segments(mask,bounds,spatial['grid_spacing_m']),colors='#333333',linewidths=.6))
-    fig.colorbar(image,ax=ax,label="Effective cohesion c' (kPa)",shrink=.8)
-    ax.set(title=f"{config.get('plot_model_label','Model A')}: Effective cohesion at depth {config['prediction_depth_m']:g} m",
-           xlabel='Y (m) — Japan Plane Rectangular CS VII',ylabel='X (m) — Japan Plane Rectangular CS VII',aspect='equal')
-    ax.ticklabel_format(axis='both',style='plain',useOffset=False)
-    fig.tight_layout();fig.savefig(output/'c_effective.png',dpi=180,bbox_inches='tight');plt.close(fig)
+    colorbar=fig.colorbar(image,ax=ax,pad=.025)
+    colorbar.set_label("粘着力 c [kPa]",fontfamily='Noto Sans CJK JP')
+    ax.set_aspect('equal')
+    ax.set_axis_off()
+    fig.tight_layout()
+    from module.observed_overlay import add_observed_key
+    rightmost_x=bounds['xmin']+np.flatnonzero(np.isfinite(sampled).any(axis=0))[-1]*step
+    add_observed_key(fig,ax,colorbar.ax,rightmost_x)
+    from module.observed_overlay import enlarge_figure_text
+    enlarge_figure_text(fig)
+    fig.savefig(output/'c_effective.png',dpi=180,bbox_inches='tight');plt.close(fig)

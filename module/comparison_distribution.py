@@ -17,8 +17,7 @@ def grid_chunks(config):
         yield from pd.read_csv(project_path(options['feature_csv']), chunksize=options['chunk_size'])
         return
     from module.gamma_features import load_dem, geographic_context, enrich
-    from module.gamma_config import grid_shape
-    from module.gamma_prediction import grid_indices
+    from module.raster import grid_indices, grid_shape
     from module.raster import read_binary_mask
     spatial = json.loads(project_path('config/spatial.json').read_text())
     cfg = dict(spatial=spatial, numeric_features=sorted({f for s in config['targets'].values() for f in s['numeric_features']}),
@@ -114,8 +113,8 @@ def distribute(config, output):
                 key = f'{name}/{model_name}'
                 invalid_counts[key] = invalid_counts.get(key, 0) + int(invalid.sum())
                 if name == 'N':
-                    from module.phi_prediction import PHI_MAX_DEG
-                    table['predicted_phi_deg'] = np.minimum(np.sqrt(15 * np.clip(values, 0, 50)) + 15, PHI_MAX_DEG)
+                    from module.soil_properties import n_to_phi
+                    table['predicted_phi_deg'] = n_to_phi(values)
                 dest = output / name / model_name / 'grid'
                 dest.mkdir(exist_ok=True)
                 table.to_csv(dest / f'{number:06d}.csv.gz', index=False)

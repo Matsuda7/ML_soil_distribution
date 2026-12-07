@@ -1,0 +1,58 @@
+{
+  "models": {
+    // enabled は true で学習対象、false で除外。既定は FASTAI のみ false。
+    // hyperparameters は辞書または辞書の非空配列。既定 {} はモデル既定値。
+    // 配列の要素ごとに別モデルを学習。キーと値は各モデルのAPIに従う。
+
+    // LightGBM
+    "GBM": {"enabled": true, "hyperparameters": {}},
+    // CatBoost
+    "CAT": {"enabled": true, "hyperparameters": {}},
+    // XGBoost
+    "XGB": {"enabled": true, "hyperparameters": {}},
+    // Random Forest
+    "RF": {"enabled": true, "hyperparameters": {}},
+    // Extra Trees
+    "XT": {"enabled": true, "hyperparameters": {}},
+    // k近傍回帰
+    "KNN": {"enabled": true, "hyperparameters": {}},
+    // PyTorchニューラルネット
+    "NN_TORCH": {"enabled": true, "hyperparameters": {}},
+    // FastAIニューラルネット（追加依存が必要）
+    "FASTAI": {"enabled": false, "hyperparameters": {}},
+  },
+  "bagging": {
+    // 外部の孔分割を維持するため既定・対応値 false。true は未対応。
+    "enabled": false,
+    // 有効化時のfold数（通常2以上）。初期実装の既定・対応値 0。
+    "num_bag_folds": 0,
+    // 有効化時の繰り返し回数（正整数）。初期実装の既定・対応値 1。
+    "num_bag_sets": 1,
+    // foldモデル保持の予約項目。既定・対応値 true。バギング無効時は効果なし。
+    "save_bag_folds": true
+  },
+  "stacking": {
+    // スタッキングの予約項目。バギングに依存。既定・対応値 false。
+    "enabled": false,
+    // プリセットに層構成を委ねる予約項目。既定・対応値 false。
+    "auto_stack": false,
+    // 追加層数。既定・対応値 0。正整数は未対応。
+    "num_stack_levels": 0,
+    // 過学習を検出する追加学習の予約項目。既定・対応値 false。
+    "dynamic_stacking": false
+  },
+  "weighted_ensemble": {
+    // 複数の候補モデルを混合する予約項目。既定・対応値 false。RF/XTの内部構造には無関係。
+    "enabled": false
+  },
+  "hyperparameter_tuning": {
+    // 自動探索の予約項目。既定・対応値 false。
+    "enabled": false,
+    // 探索回数。正整数、既定20。HPO無効中は効果なし。
+    "num_trials": 20,
+    // スケジューラ。既定 local。HPO無効中は効果なし。
+    "scheduler": "local",
+    // 探索器。既定 auto。HPO無効中は効果なし。
+    "searcher": "auto"
+  }
+}

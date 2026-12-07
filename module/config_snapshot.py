@@ -1,7 +1,7 @@
 """Write resolved run settings consistently for c, gamma and phi."""
 from copy import deepcopy
-import json
 from pathlib import Path
+from module.config_io import write_json
 from module.paths import project_path
 
 SPATIAL_KEYS = ('grid_input', 'dem_input', 'dem_cache', 'grid_crs',
@@ -34,6 +34,5 @@ def write_config_snapshot(config, output, target):
             snapshot['spatial'][key] = str(project_path(snapshot['spatial'][key]))
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    (output / 'config.json').write_text(
-        json.dumps(snapshot, ensure_ascii=False, indent=2, default=str) + '\n', encoding='utf-8')
+    write_json(output / 'config.json', snapshot)
     return snapshot
