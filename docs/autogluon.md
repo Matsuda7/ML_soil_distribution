@@ -93,4 +93,21 @@ bash scripts/run_orca_analysis.sh auto --plan
 
 `--plan` は環境の準備と実行計画の表示を行います。学習表が未作成の場合は、対象手法の環境で先に02を実行します。既存の `bash scripts/run_orca_autogluon.sh` も利用できます。別のパイプライン設定や手法をジョブごとに指定する場合は `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.autogluon-phi.jsonc go.sh` のように指定できます。
 
+### PyPIへ接続できない場合
+
+Linux x86_64・CPU版PyTorchのAutoGluon環境は、外部接続できるLinux x86_64のPython 3.12端末でwheelを用意し、orcaに転送できます。取得元端末のリポジトリ直下で実行します。
+
+```bash
+wheelhouse=.venvs/wheelhouse/autogluon
+lock=config/environments/autogluon-linux-x86_64-py312-cpu.txt
+mkdir -p "$wheelhouse"
+python3.12 -m pip download --only-binary=:all: --no-deps -d "$wheelhouse" \
+    -r <(sed '/^torch==/d' "$lock")
+python3.12 -m pip download --only-binary=:all: --no-deps -d "$wheelhouse" \
+    --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1+cpu'
+scp -r .venvs/wheelhouse matsuda@orca:~/XGB_soil_setting_orca/.venvs/
+```
+
+orca上で `git pull --ff-only` を実行し、`bash scripts/run_orca_analysis.sh auto --plan` で環境を準備します。既定のwheelhouseが存在すると、pipを含む依存をそこからだけインストールします。正常に計画が表示されたら `qsub go.sh` で投入できます。仮想環境の作成にはorcaで起動できるPython 3.12が必要です。
+
 APIの対応範囲は [AutoGluon 1.4.0 TabularPredictor.fit](https://auto.gluon.ai/1.4/api/autogluon.tabular.TabularPredictor.fit.html) と [v1.4.0実装](https://github.com/autogluon/autogluon/blob/v1.4.0/tabular/src/autogluon/tabular/predictor/predictor.py) を参照してください。
