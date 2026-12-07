@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# TORQUE jobs may omit the directory used by the per-user uv installer.
+if [[ -x "${HOME}/.local/bin/uv" ]]; then
+    export PATH="$PATH:${HOME}/.local/bin"
+fi
+
 env_root="${SOIL_VENV_ROOT:-$PWD/.venvs}"
 base_python="${SOIL_PYTHON:-python3.12}"
 
