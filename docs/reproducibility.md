@@ -37,3 +37,5 @@ XGBoostやTabPFNはセットアップ時の引数を対応する名前に替え�
 - `soil_properties.py` はN値の上下限とφ換算を定義します。
 
 今後は01〜04の現行経路と比較実験の依存関係を一覧化し、安定した入口を維持したまま、実験用コードを段階的にサブパッケージへ移せます。前処理や地盤物性の補正を共通化する場合は、対象ごとの欠損・マスク・境界値の仕様をテストで固定してから移すと、旧成果物との互換性を確認しやすくなります。
+
+GitHub側のγの実行条件は `config/pipeline.gamma.jsonc` に保存しています。使う手法を明示して `python run_analysis.py --model xgboost --config config/pipeline.gamma.jsonc --plan` で工程を確認できます。
