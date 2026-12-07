@@ -1,36 +1,9 @@
 """Saved-model selection and prediction history; no learning is performed here."""
 from datetime import datetime
-import json
 from pathlib import Path
-from time import sleep
 from uuid import uuid4
+from module.config_io import read_json, write_json
 from module.paths import RESULTS, project_path
-
-
-def read_json(path):
-    return json.loads(Path(path).read_text(encoding='utf-8'))
-
-
-def write_json(path, value):
-    path = Path(path)
-    temporary = path.with_name(f'.{path.name}.{uuid4().hex}.tmp')
-    try:
-        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, default=str)+'\n',
-                             encoding='utf-8')
-        for attempt in range(6):
-            try:
-                temporary.replace(path)
-                break
-            except PermissionError:
-                # Windows readers/scanners can briefly prevent atomic replacement.
-                if attempt == 5:
-                    raise
-                sleep(0.1 * 2**attempt)
-    finally:
-        try:
-            temporary.unlink(missing_ok=True)
-        except OSError:
-            pass  # Cleanup must not hide the original write/replace error.
 
 
 def target_name(target, gamma_kind=None):
@@ -84,7 +57,7 @@ def trained_run(target, estimator, explicit=None, gamma_kind=None):
         except (OSError,ValueError,KeyError):
             if explicit: raise
             continue
-        if status.get('status') != 'trained' or status.get('estimator') != estimator or status.get('target') != target:
+        if status.get('status') != 'trained' or status.get('estimator') != estimator or status.get('target') != target or status.get('model_saved') is False:
             if explicit: raise ValueError(f'Incomplete or incompatible saved model: {run}')
             continue
         if target == 'gamma' and 'gamma_'+str(status.get('gamma_kind')) != name:

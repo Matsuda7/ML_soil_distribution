@@ -35,15 +35,16 @@ def resolve_stages(config, stage='all'):
     return tuple(name for name in STAGES if options.get(STAGE_KEYS[name],True))
 
 
-def run(stage='all', targets=None, config_path=CONFIG/'pipeline.jsonc', download=False, gamma_kind=None):
+def run(stage='all', targets=None, config_path=CONFIG/'pipeline.jsonc', download=False, gamma_kind=None, estimator_override=None):
     from module.output_layout import output_session
     with output_session(RESULTS):
-        return _run(stage,targets,config_path,download,gamma_kind)
+        return _run(stage,targets,config_path,download,gamma_kind,estimator_override)
 
 
-def _run(stage,targets,config_path,download,gamma_kind):
+def _run(stage,targets,config_path,download,gamma_kind,estimator_override=None):
     from module.model_backend import selected_model, get_backend
-    from module.run_artifacts import trained_run, write_json
+    from module.config_io import write_json
+    from module.run_artifacts import trained_run
     from module.output_layout import current_directory
     config = load_jsonc_config(project_path(config_path))
     targets = resolve_targets(config,targets)
@@ -53,7 +54,7 @@ def _run(stage,targets,config_path,download,gamma_kind):
     reuse = config.get('reuse_runs',{})
     if not isinstance(reuse,dict) or set(reuse)-set(TARGETS) or any(v is not None and (not isinstance(v,str) or not v.strip()) for v in reuse.values()):
         raise ValueError('reuse_runs must map c/phi/gamma to null or a saved stage-03 run directory')
-    estimator = selected_model()
+    estimator = estimator_override or selected_model()
     backend = get_backend(estimator)
     report = dict(started_at=datetime.now(timezone.utc).isoformat(),estimator=estimator,targets=list(targets),
                   enabled_stages=[STAGE_KEYS[s] for s in stages],stages={})
@@ -88,7 +89,7 @@ def _run(stage,targets,config_path,download,gamma_kind):
     for target in targets:
         block = ('Collection failed' if collection_failed else
                  'Preparation failed' if target in preparation and preparation[target]['status']!='prepared' else None)
-        if target == 'c' and 'phi' in targets and current_phi is None:
+        if target == 'c' and 'phi' in targets and current_phi is None and (estimator != 'autogluon' or stages != ('train',)):
             block = 'Current phi/N distribution is required before c; enable 04_distribute for phi. No old-result fallback.'
         run_path = None
         for current in ('train','distribute'):
@@ -131,14 +132,15 @@ def main(argv=None):
     parser.add_argument('--download',action='store_true')
     parser.add_argument('--plan',action='store_true',help='Print selected steps without analysis or result writes')
     parser.add_argument('--comparison-config',default='config/xgboost/evaluation.json')
+    from module.model_backend import BACKENDS, selected_model
+    parser.add_argument('--model', choices=BACKENDS, help='Override config/model.json for this invocation')
     parser.add_argument('--models',choices=['xgboost'],nargs='+')
     parser.add_argument('--comparison-targets',choices=['c','N','gamma_wet','gamma_dry'],nargs='+')
     args=parser.parse_args(argv)
     if args.stage=='compare':
         if args.targets or args.gamma_kind or args.download:
             parser.error('Use --comparison-targets with --stage compare')
-        from module.model_backend import selected_model
-        if selected_model()!='xgboost': parser.error('Independent spatial CV currently supports xgboost only')
+        if (args.model or selected_model())!='xgboost': parser.error('Independent spatial CV currently supports xgboost only')
         if args.plan:
             print(json.dumps(load_jsonc_config(project_path(args.comparison_config)),ensure_ascii=False,indent=2));return 0
         from module.model_comparison import run_comparison
@@ -149,10 +151,10 @@ def main(argv=None):
         config=load_jsonc_config(project_path(args.config))
         if not isinstance(config,dict): raise ValueError('Pipeline config must be a JSON object')
         targets=resolve_targets(config,args.targets);stages=resolve_stages(config,args.stage)
-        from module.model_backend import selected_model
-        estimator=selected_model()
+        estimator=args.model or selected_model()
     except (OSError,ValueError) as error: parser.error(str(error))
     if args.plan:
         print(json.dumps(dict(estimator=estimator,stages=[STAGE_KEYS[s] for s in stages],targets=list(targets),
                               reuse_runs=config.get('reuse_runs',{}),analysis_executed=False),ensure_ascii=False,indent=2));return 0
-    return run(args.stage,targets,args.config,args.download,gamma_kind=args.gamma_kind)
+    options = {'estimator_override': args.model} if args.model else {}
+    return run(args.stage,targets,args.config,args.download,gamma_kind=args.gamma_kind,**options)

@@ -1,0 +1,58 @@
+{
+  // 問題種別。既定・対応値は regression（連続値の地盤物性）。
+  "problem_type": "regression",
+  // 検証で順位を決める指標。既定 root_mean_squared_error、mean_absolute_error、r2 も可。
+  "eval_metric": "root_mean_squared_error",
+  // モデル学習用の非負整数シード。既定 42。孔分割のシードは共通 validation 設定で指定。
+  "random_state": 42,
+  // ログ詳細度。整数 0～4、既定 2。
+  "verbosity": 2,
+  "training": {
+    // プリセット。既定・対応値 medium_quality。モデル候補は model_ensemble.jsonc で指定。
+    "presets": "medium_quality",
+    // 各 fit の概算制限秒数。既定 null（無制限）、または正の数。外部CV全体の制限ではない。
+    "time_limit": null,
+    // 学習＋検証で再学習する予約項目。既定・対応値 false。true は未対応エラー。
+    "refit_full": false,
+    // 再学習モデルを既定にする予約項目。refit_full に依存し、既定・対応値 false。
+    "set_best_to_refit_full": false
+  },
+  "resources": {
+    // CPU数。既定 "auto" または正整数。PBSでは割り当て以下に設定。
+    "num_cpus": "auto",
+    // GPU数。既定 0、非負整数または "auto"。GPUドライバと対応モデルが必要。
+    "num_gpus": 0,
+    // メモリ上限の目安（GB）。既定 "auto" または正の数。OSによる強制制限ではない。
+    "memory_limit": "auto",
+    // モデル学習方式。既定・対応値 sequential。parallel は現時点で未対応。
+    "fit_strategy": "sequential"
+  },
+  "evaluation": {
+    // 外部評価CSVに載せる指標。既定は全3種、使用可能値 R2・RMSE・MAE の非空配列。
+    "metrics": ["R2", "RMSE", "MAE"],
+    // true（既定）で成功した全モデル、false で検証最良モデルの外部評価を出力。
+    "evaluate_all_models": true,
+    // true（既定）で学習データも評価。false でその指標・予測CSVを省略。
+    "evaluate_training_data": true,
+    // true（既定）で外部テストを評価。false でテスト指標・予測・OOFを省略。
+    "evaluate_test_data": true
+  },
+  "output": {
+    // true（既定）で未学習孔と全観測のMAE・RMSE・R²の比較PNGを保存。学習とテストの評価が必要。
+    "save_score_plot": true,
+    // true（既定）で再読み込み用モデルを保存。false は評価のみで04実行不可。
+    "save_model": true,
+    // true（既定）で AutoGluon の検証順位・学習時間・推論時間を保存。
+    "save_leaderboard": true,
+    // true で外部評価指標とCV指標の明細を保存。既定 false。
+    "save_metrics": false,
+    // true で観測行ごとの予測・残差を保存。既定 false。OOFにはテスト評価も必要。
+    "save_predictions": false,
+    // true（既定）で検証データ上の Permutation Importance を保存。
+    "save_feature_importance": true,
+    // true（既定）で AutoGluon の学習ログを保存。
+    "save_training_log": true,
+    // true（既定）でJSONCのコピーと resolved_config.json を保存。再現用の設定記録。
+    "save_config": true
+  }
+}

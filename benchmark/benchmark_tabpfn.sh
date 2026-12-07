@@ -11,7 +11,7 @@ if [[ ! -f benchmark/benchmark_tabpfn.py ]]; then
     echo 'Submit from repository root (benchmark/benchmark_tabpfn.py not found)' >&2
     exit 1
 fi
-bench_python="${BENCH_PYTHON:-$PWD/.venv-tabpfn/bin/python}"
+bench_python="${BENCH_PYTHON:-$PWD/.venvs/tabpfn/bin/python}"
 bench_config="${BENCH_CONFIG:-benchmark/config.json}"
 if [[ ! -x "$bench_python" ]]; then
     echo "Missing Python environment: $bench_python" >&2

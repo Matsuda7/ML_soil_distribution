@@ -1,8 +1,33 @@
 """Shared full-resolution prop masks and zero/nonzero boundaries."""
 import gzip
+import math
 from pathlib import Path
 import contourpy
 import numpy as np
+
+def grid_shape(spatial):
+    bounds = spatial['property_mask_bounds']
+    spacing = float(spatial['grid_spacing_m'])
+    if not math.isfinite(spacing) or spacing <= 0 or spacing != float(spatial['property_mask_spacing_m']):
+        raise ValueError('Gamma grid and prop spacing must be the same positive value')
+    sizes = [(float(bounds[hi])-float(bounds[lo]))/spacing for lo,hi in [('ymin','ymax'),('xmin','xmax')]]
+    if any(not math.isfinite(n) or n < 1 or not math.isclose(n, round(n), abs_tol=1e-7) for n in sizes):
+        raise ValueError('Invalid gamma grid bounds')
+    return tuple(int(round(n))+1 for n in sizes)
+
+
+def grid_indices(points,spatial,shape):
+    b=spatial['property_mask_bounds'];step=float(spatial['grid_spacing_m'])
+    x=points.x.to_numpy(dtype=float);y=points.y.to_numpy(dtype=float)
+    if not (np.isfinite(x).all() and np.isfinite(y).all()):
+        raise ValueError('Non-finite prediction coordinates')
+    xi=np.rint((x-b['xmin'])/step).astype(np.int64);yi=np.rint((y-b['ymin'])/step).astype(np.int64)
+    inside=(xi>=0)&(xi<shape[1])&(yi>=0)&(yi<shape[0])
+    aligned=np.isclose(x,b['xmin']+xi*step,rtol=0,atol=1e-4)&np.isclose(y,b['ymin']+yi*step,rtol=0,atol=1e-4)
+    if np.any(inside & ~aligned):
+        raise ValueError('Prediction grid is not aligned with configured prop/DEM spacing')
+    return xi,yi,inside
+
 
 def read_binary_mask(path, shape):
     """Stream rows to a one-byte mask; retain every zero/nonzero transition."""

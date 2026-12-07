@@ -27,7 +27,7 @@ def prediction_model(run, model, transform, metadata, metrics, environment, mode
     import pandas as pd
     from module.paths import project_path
     from module.run_artifacts import read_json
-    from module.tabpfn_preparation import _sha256
+    from module.config_io import sha256 as _sha256
     from module.tabpfn_training import feature_frame
     from module.tabpfn_regression import thread_limits
     prepared = read_json(run/'training_data.json')

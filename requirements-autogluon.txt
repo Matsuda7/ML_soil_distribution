@@ -1,0 +1,5 @@
+# Python 3.12, dedicated environment. KNN/RF/XT use scikit-learn.
+-r requirements.txt
+autogluon.tabular[lightgbm,catboost,xgboost]==1.4.0
+torch>=2.5,<2.8
+# FASTAI is optional. Install autogluon.tabular[fastai]==1.4.0 before enabling it.

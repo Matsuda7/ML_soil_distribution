@@ -9,10 +9,10 @@ from matplotlib.colors import ListedColormap
 from matplotlib.collections import LineCollection
 from module.paths import project_path
 from module.soil_tests import load_test_records, project_records
-from module.gamma_config import load_config, grid_shape
+from module.gamma_config import load_config
 from module.gamma_features import load_dem, terrain_at
 from module.gamma_data import density_targets
-from module.raster import read_binary_mask, boundary_segments
+from module.raster import grid_shape, read_binary_mask, boundary_segments
 
 
 def main():

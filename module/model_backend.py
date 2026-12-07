@@ -2,7 +2,8 @@
 import importlib
 from module.configuration import load_model_settings
 
-BACKENDS = {'xgboost': 'module.backends.xgboost', 'tabpfn': 'module.backends.tabpfn'}
+BACKENDS = {'xgboost': 'module.backends.xgboost', 'tabpfn': 'module.backends.tabpfn',
+            'autogluon': 'module.backends.autogluon'}
 
 
 def selected_model():

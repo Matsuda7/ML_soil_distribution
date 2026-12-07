@@ -1,6 +1,8 @@
 """Measured values near the prediction depth, independent of training filters."""
 import numpy as np
 import pandas as pd
+from matplotlib.lines import Line2D
+from matplotlib.text import Text
 from module.paths import RAW, project_path
 
 
@@ -59,12 +61,36 @@ def add_overlay(ax, image, target, config, csv_path):
         config['prediction_depth_m'], config['observed_depth_tolerance_m'], image.get_extent())
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     points.to_csv(csv_path, index=False, encoding='utf-8-sig')
-    depth, tolerance = config['prediction_depth_m'], config['observed_depth_tolerance_m']
-    label = f'Observed: {depth:g} ± {tolerance:g} m ({len(points)} sites)'
-    ax.scatter(points.x, points.y, c=points.value, cmap=image.cmap, norm=image.norm,
-               s=35, marker='o', edgecolors='black', linewidths=.5, zorder=5, label=label)
-    ax.legend(loc='best')
+    scatter = ax.scatter(points.x, points.y, c=points.value, cmap=image.cmap, norm=image.norm,
+               s=35, marker='o', edgecolors='black', linewidths=.5, zorder=5)
+    if target == 'n':
+        depth, tolerance = config['prediction_depth_m'], config['observed_depth_tolerance_m']
+        scatter.set_label(f'Observed: {depth:g} ± {tolerance:g} m ({len(points)} sites)')
+        ax.legend(loc='best')
     # Keep the prediction footprint even when scatter autoscaling is enabled.
     extent = image.get_extent()
     ax.set_xlim(extent[0], extent[1]); ax.set_ylim(extent[2], extent[3])
     return points
+
+
+def add_observed_key(fig, map_ax, colorbar_ax, rightmost_x):
+    """Align the colorbar with the map and key the measured points at its right edge."""
+    handle = Line2D([], [], marker='o', linestyle='', markerfacecolor='white',
+                    markeredgecolor='black', markersize=8)
+    box = map_ax.get_position()
+    colorbar_box = colorbar_ax.get_position()
+    colorbar_ax.set_position([colorbar_box.x0, box.y0,
+                              colorbar_box.width, box.height])
+    rightmost_px = map_ax.transData.transform((rightmost_x, map_ax.get_ylim()[0]))[0]
+    rightmost_fig_x = fig.transFigure.inverted().transform((rightmost_px, 0))[0]
+    fig.legend([handle], ['観測値'], loc='lower right', prop={'family': 'Noto Sans CJK JP', 'size': 7},
+               bbox_to_anchor=(rightmost_fig_x, box.y0 + .01), bbox_transform=fig.transFigure,
+               frameon=True, facecolor='white', framealpha=.85, borderaxespad=0,
+               handlelength=.7, handletextpad=.3)
+
+
+def enlarge_figure_text(fig, factor=1.5):
+    """Enlarge text after layout so the map and colorbar geometry stays fixed."""
+    for item in fig.findobj(match=Text):
+        if item.get_text():
+            item.set_fontsize(item.get_fontsize() * factor)
