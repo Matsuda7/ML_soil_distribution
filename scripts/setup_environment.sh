@@ -3,14 +3,37 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-profile="${1:-}"
+if [[ -d "${HOME}/.local/bin" ]]; then
+    export PATH="$PATH:${HOME}/.local/bin"
+fi
+
+base_python="${SOIL_PYTHON:-python3.12}"
+if ! "$base_python" -c 'import encodings, sys; sys.exit(sys.version_info[:2] != (3, 12))'; then
+    echo 'Set SOIL_PYTHON to the full path of a working Python 3.12.' >&2
+    exit 1
+fi
+
+profile="${1:-auto}"
+if [[ "$profile" == auto ]]; then
+    profile="$("$base_python" -c 'from module.model_backend import selected_model; print(selected_model())')"
+fi
 case "$profile" in
     xgboost) requirements=requirements.txt ;;
     tabpfn) requirements=requirements-tabpfn.txt ;;
     autogluon) requirements=requirements-autogluon.txt ;;
-    *) echo "Usage: bash scripts/setup_environment.sh {xgboost|tabpfn|autogluon} [cpu|default]" >&2; exit 2 ;;
+    *) echo "Usage: bash scripts/setup_environment.sh [auto|xgboost|tabpfn|autogluon] [cpu|default]" >&2; exit 2 ;;
 esac
-build="${2:-cpu}"
+build="${2:-}"
+if [[ -z "$build" ]]; then
+    build=cpu
+    if [[ "$profile" == tabpfn ]]; then
+        build="$("$base_python" -c '
+from module.configuration import load_model_settings
+device = load_model_settings().get("tabpfn", {}).get("device", "cpu")
+print("cpu" if device == "cpu" else "default")
+')"
+    fi
+fi
 case "$build" in
     cpu|default) ;;
     *) echo 'PyTorch build must be cpu or default' >&2; exit 2 ;;
@@ -19,7 +42,6 @@ esac
 env_root="${SOIL_VENV_ROOT:-$PWD/.venvs}"
 env_dir="$env_root/$profile"
 env_python="$env_dir/bin/python"
-base_python="${SOIL_PYTHON:-python3.12}"
 wheelhouse="${SOIL_WHEELHOUSE:-$env_root/wheelhouse/$profile}"
 pip_sources=()
 uv_sources=()

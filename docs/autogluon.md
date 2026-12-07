@@ -77,21 +77,18 @@ git pull --ff-only
 mkdir -p stdout stderr
 ```
 
-`config/model.jsonc` の `model` を `autogluon`、`xgboost`、または `tabpfn` に設定し、`config/pipeline.jsonc` で対象と工程を選びます。TabPFNを使う場合は対象を `c` にします。投入は次のコマンドです。
+`config/model.jsonc` の `model` を `autogluon`、`xgboost`、または `tabpfn` に設定し、`config/pipeline.jsonc` で対象と工程を選びます。TabPFNを使う場合は対象を `c` にします。環境を準備してから投入します。
 
 ```bash
+bash scripts/setup_environment.sh
 qsub go.sh
 ```
 
+セットアップは `config/model.jsonc` のモデルに対応する環境を作ります。設定を切り替えたときに対象環境がなければ、セットアップを一度実行してください。ジョブは準備済みの環境を使って解析を行います。
+
 PBSスクリプトは提示されたTORQUE設定の `nodes=1:ppn=128:same03`、`walltime=500:00:00`、標準出力・標準エラーの保存先を使います。作業場所は投入元の `PBS_O_WORKDIR` です。`OMP_NUM_THREADS` には割当スロット数を設定します。実際の学習並列度は各手法の設定にも従います。φのXGBoostは既存の `n_jobs=4` を使用します。
 
-初回は依存をインストールします。 `uv` が使える場合は `uv venv --seed` で仮想環境とpipを準備し、使えるPython 3.12がなければ専用のPythonも取得します。計算ノードからパッケージを取得できない場合は、取得できるノードで、投入する手法の環境を先に準備してください。
-
-```bash
-bash scripts/run_orca_analysis.sh auto --plan
-```
-
-`--plan` は環境の準備と実行計画の表示を行います。学習表が未作成の場合は、対象手法の環境で先に02を実行します。既存の `bash scripts/run_orca_autogluon.sh` も利用できます。別のパイプライン設定や手法をジョブごとに指定する場合は `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.autogluon-phi.jsonc go.sh` のように指定できます。
+環境準備には利用できるPython 3.12が必要です。 `uv` がある場合は `uv venv --seed` でpipを用意します。実行計画を確かめる場合は、環境を準備したあとで `bash scripts/run_orca_analysis.sh auto --plan` を実行します。学習表が未作成の場合は、対象手法の環境で先に02を実行します。別の設定や手法をジョブごとに指定する場合は、たとえば `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.jsonc go.sh` と指定できます。
 
 ### PyPIへ接続できない場合
 
@@ -108,6 +105,6 @@ python3.12 -m pip download --only-binary=:all: --no-deps -d "$wheelhouse" \
 scp -r .venvs/wheelhouse matsuda@orca:~/XGB_soil_setting_orca/.venvs/
 ```
 
-orca上で `git pull --ff-only` を実行し、`bash scripts/run_orca_analysis.sh auto --plan` で環境を準備します。既定のwheelhouseが存在すると、pipを含む依存をそこからだけインストールします。正常に計画が表示されたら `qsub go.sh` で投入できます。仮想環境の作成にはorcaで起動できるPython 3.12が必要です。
+orca上で `git pull --ff-only` を実行し、`bash scripts/setup_environment.sh` で環境を準備します。既定のwheelhouseが存在すると、pipを含む依存をそこからだけインストールします。準備が成功したら `qsub go.sh` で投入できます。仮想環境の作成にはorcaで起動できるPython 3.12が必要です。
 
 APIの対応範囲は [AutoGluon 1.4.0 TabularPredictor.fit](https://auto.gluon.ai/1.4/api/autogluon.tabular.TabularPredictor.fit.html) と [v1.4.0実装](https://github.com/autogluon/autogluon/blob/v1.4.0/tabular/src/autogluon/tabular/predictor/predictor.py) を参照してください。
