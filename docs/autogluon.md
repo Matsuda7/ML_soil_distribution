@@ -91,6 +91,6 @@ PBSスクリプトは提示されたTORQUE設定の `nodes=1:ppn=128:same03`、`
 bash scripts/run_orca_analysis.sh auto --plan
 ```
 
-`--plan` は環境の準備と実行計画の表示を行います。学習表が未作成の場合は、対象手法の環境で先に02を実行します。既存の `bash scripts/run_orca_autogluon.sh` も利用できます。別のパイプライン設定や手法をジョブごとに指定する場合は `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.gamma.jsonc go.sh` のように指定できます。
+`--plan` は環境の準備と実行計画の表示を行います。学習表が未作成の場合は、対象手法の環境で先に02を実行します。既存の `bash scripts/run_orca_autogluon.sh` も利用できます。別のパイプライン設定や手法をジョブごとに指定する場合は `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.autogluon-phi.jsonc go.sh` のように指定できます。
 
 APIの対応範囲は [AutoGluon 1.4.0 TabularPredictor.fit](https://auto.gluon.ai/1.4/api/autogluon.tabular.TabularPredictor.fit.html) と [v1.4.0実装](https://github.com/autogluon/autogluon/blob/v1.4.0/tabular/src/autogluon/tabular/predictor/predictor.py) を参照してください。
