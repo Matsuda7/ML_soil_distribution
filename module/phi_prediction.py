@@ -24,6 +24,7 @@ import xgboost as xgb
 
 from module.spatial_features import load_geology, find_jshis_csv, load_regional_jshis, meshcodes_250m, attach_spatial_attributes
 from module.prediction_output import prepare_chunk_output
+from module.soil_properties import N_MIN, N_MAX, PHI_MAX_DEG, n_to_phi
 from module.terrain import load_or_create_dem_cache, sample_terrain_features
 from module.solphyj_features import COLUMNS as SOLPHYJ_COLUMNS, attach_solphyj, load_lookup
 from module.solphyj_features import SOIL_CATEGORY, attach_soil_inventory, load_soil_lookup
@@ -35,9 +36,6 @@ GEOLOGY_DIR = project_path("data/raw/geology/seamlessV2/")
 JSHIS_CSV_NAME = "Z-V4-JAPAN-AMP-VS400_M250.csv"
 JSHIS_DIR = project_path("data/raw/jshis/")
 MODEL_DATASET = project_path("data/training/xgboost/phi/model_dataset.csv")
-N_MIN = 0.0
-N_MAX = 50.0
-PHI_MAX_DEG = 40.0
 JSHIS_COLUMNS = ["CODE", "JCODE", "AVS", "ARV", "AVS_EB", "AVS_REF"]
 LOGGER = logging.getLogger(__name__)
 
@@ -100,7 +98,7 @@ def load_prediction_config(path: Path, output_dir=None) -> dict:
     return config
 
 
-def validate_inputs(config: dict) -> None:
+def validate_inputs(config: dict, require_xgboost=True) -> None:
     """Fail early when a required local input is unavailable."""
     grid_input = config["grid_input"]
     required = [
@@ -108,10 +106,14 @@ def validate_inputs(config: dict) -> None:
         config["dem_input"],
         config["borehole_data"],
         MODEL_DATASET,
-        artifact_directory(config['model_dir']) / 'xgb_spt_model.json',
-        artifact_directory(config['model_dir']) / 'xgb_preprocessor.joblib',
-        artifact_directory(config['model_dir']) / 'metrics.json',
     ]
+    if require_xgboost:
+        model_dir = artifact_directory(config['model_dir'])
+        required.extend([
+            model_dir / 'xgb_spt_model.json',
+            model_dir / 'xgb_preprocessor.joblib',
+            model_dir / 'metrics.json',
+        ])
     missing = [str(path) for path in required if not path.is_file()]
     if missing:
         raise FileNotFoundError("Required files do not exist: " + ", ".join(missing))
@@ -160,15 +162,16 @@ def predict_grid(
     config: dict,
     max_chunks: int | None,
     resume: bool,
+    assets=None,
 ) -> int:
-    """Stream every grid row through spatial enrichment and XGBoost."""
+    """Stream each grid row through spatial enrichment and the fitted model."""
     grid_input = config["grid_input"]
     output_dir = config["output_chunk_dir"]
     prediction_depth = config["prediction_depth_m"]
     archive = prepare_chunk_output(output_dir, resume, config.get("existing_chunks", "error"))
     if archive is not None:
         LOGGER.info("Archived previous prediction chunks: %s", archive)
-    model, preprocessor, metrics = load_model_artifacts(config)
+    model, preprocessor, metrics = assets if assets is not None else load_model_artifacts(config)
     use_solphyj = bool(set(metrics['numeric_features']) & set(SOLPHYJ_COLUMNS))
     use_soil_inventory = SOIL_CATEGORY in metrics['categorical_features']
     if use_soil_inventory:
@@ -233,14 +236,22 @@ def predict_grid(
             enriched = attach_soil_inventory(enriched, config['grid_crs'])
         if use_solphyj:
             enriched = attach_solphyj(enriched, config['grid_crs'])
-        features = prepare_features(
+        features = (enriched if assets is not None else prepare_features(
             enriched, metrics["numeric_features"], metrics["categorical_features"]
-        )
+        ))
         transformed = preprocessor.transform(features)
-        enriched["predicted_n_value"] = np.clip(model.predict(transformed), N_MIN, N_MAX)
-        # Store only coordinates and predictions. Repeating every predictor for
-        # tens of millions of 10 m cells would exhaust the available disk space.
-        output_columns = ["x", "y", "predicted_n_value"]
+        values = model.predict(transformed)
+        options = config.get('prediction_output', {})
+        corrected = options.get('save_corrected_predictions', True)
+        output_columns = ['x', 'y'] if corrected or options.get('save_coordinates', True) else []
+        if options.get('save_depth', False):
+            output_columns.append('depth')
+        if options.get('save_raw_predictions', False):
+            enriched['predicted_n_raw'] = values
+            output_columns.append('predicted_n_raw')
+        if corrected:
+            enriched['predicted_n_value'] = np.clip(values, N_MIN, N_MAX)
+            output_columns.append('predicted_n_value')
         temporary_path = chunk_path.with_suffix(chunk_path.suffix + ".tmp")
         enriched[output_columns].to_csv(
             temporary_path,
@@ -300,10 +311,7 @@ def save_phi_matrix(output_dir: Path, output_path: Path, config: dict) -> int:
             chunksize=500_000,
         )
         for values in batches:
-            phi = np.minimum(
-                np.sqrt(15.0 * values["predicted_n_value"].clip(lower=N_MIN)) + 15.0,
-                PHI_MAX_DEG,
-            ).to_numpy(dtype=np.float32)
+            phi = n_to_phi(values["predicted_n_value"]).to_numpy(dtype=np.float32)
             x = values["x"].to_numpy()
             y = values["y"].to_numpy()
             xi = np.rint((x - xmin) / spacing).astype(int)
@@ -472,7 +480,7 @@ def save_plots(display_points: pd.DataFrame, config: dict) -> None:
     if display_points.empty:
         raise ValueError("No display points remain after applying the property mask.")
     grid, extent = make_display_grid(display_points, config["display_spacing_m"])
-    phi = np.minimum(np.sqrt(15.0 * grid) + 15.0, PHI_MAX_DEG)
+    phi = n_to_phi(grid)
     cmap = plt.get_cmap("viridis_r").copy()
     cmap.set_bad(color="white")
 
@@ -483,7 +491,8 @@ def save_plots(display_points: pd.DataFrame, config: dict) -> None:
         (
             grid,
             config["n_value_plot"],
-            f"Direct XGBoost N-value prediction at depth {config['prediction_depth_m']:g} m",
+            f"Direct {config.get('plot_model_label', 'XGBoost')} N-value prediction "
+            f"at depth {config['prediction_depth_m']:g} m",
             "N-value",
             n_limits,
             True,
@@ -492,7 +501,7 @@ def save_plots(display_points: pd.DataFrame, config: dict) -> None:
             phi,
             config["phi_plot"],
             f"Internal friction angle at depth {config['prediction_depth_m']:g} m",
-            "Internal friction angle phi (deg)",
+            "内部摩擦角 φ [°]",
             phi_limits,
             False,
         ),
@@ -508,11 +517,21 @@ def save_plots(display_points: pd.DataFrame, config: dict) -> None:
             from module.observed_overlay import add_overlay
             boreholes = add_overlay(ax, image, 'n', config,
                                     path.with_name('n_observed_overlay.csv'))
-        fig.colorbar(image, ax=ax).set_label(label)
-        ax.set_xlabel("X (m)")
-        ax.set_ylabel("Y (m)")
-        ax.set_title(title)
+        colorbar = fig.colorbar(image, ax=ax)
+        if show_boreholes:
+            colorbar.set_label(label)
+        else:
+            colorbar.set_label(label, fontfamily='Noto Sans CJK JP')
+        if show_boreholes:
+            ax.set_xlabel("X (m)")
+            ax.set_ylabel("Y (m)")
+            ax.set_title(title)
+        else:
+            ax.set_axis_off()
         fig.tight_layout()
+        if not show_boreholes:
+            from module.observed_overlay import enlarge_figure_text
+            enlarge_figure_text(fig)
         fig.savefig(path, dpi=200, bbox_inches="tight")
         plt.close(fig)
     LOGGER.info(

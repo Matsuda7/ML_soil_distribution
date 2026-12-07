@@ -123,19 +123,8 @@ def thread_limits(environment):
         yield
 
 
-def predict_batches(model,values,size,progress=None):
-    import numpy as np
-    result=[]
-    from time import perf_counter
-    for start in range(0,len(values),size):
-        started=perf_counter()
-        try:pred=np.asarray(model.predict(values[start:start+size]),dtype=float)
-        except RuntimeError as error:
-            if 'out of memory' in str(error).lower():
-                raise RuntimeError('Prediction OOM: reduce predict_batch_size; no training rows were removed') from error
-            raise
-        if pred.shape!=(len(values[start:start+size]),) or not np.isfinite(pred).all():
-            raise ValueError('Invalid TabPFN predictions')
-        result.append(pred)
-        if progress is not None:progress(len(pred),perf_counter()-started)
-    return np.concatenate(result) if result else np.empty(0)
+def predict_batches(model, values, size, progress=None):
+    from module.prediction_output import predict_in_batches
+
+    return predict_in_batches(model.predict, values, size, progress=progress,
+                              oom_message='Prediction OOM: reduce predict_batch_size; no training rows were removed')

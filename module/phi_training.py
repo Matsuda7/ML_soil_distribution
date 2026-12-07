@@ -14,6 +14,7 @@ from module.xgb_common import load_model_config
 from module.configuration import load_model_settings
 from module.solphyj_features import COLUMNS as SOLPHYJ_COLUMNS, attach_solphyj, build_n_preprocessor
 from module.solphyj_features import SOIL_CATEGORY, attach_soil_inventory
+from module.soil_properties import N_MIN as TARGET_MIN, N_MAX as TARGET_MAX
 from module.validation import load_config as load_validation_config, split_data, save_split
 from typing import Any, Sequence
 
@@ -65,8 +66,6 @@ def output_paths(directory):
 
 TARGET_COLUMN = "n_value"
 ID_COLUMN = "boring_id"
-TARGET_MIN = 0.0
-TARGET_MAX = 50.0
 TEST_SIZE = 0.20
 VALIDATION_SIZE_WITHIN_TRAIN = 0.20
 RANDOM_STATE = 42
@@ -227,29 +226,18 @@ def select_features(data: pd.DataFrame) -> tuple[list[str], list[str]]:
 
 
 
-def train_and_evaluate(
-    data: pd.DataFrame,
-    numeric_features: Sequence[str],
-    categorical_features: Sequence[str],
-    validation_config=None,
-):
-    """Five-fold borehole CV, with early stopping isolated from each outer test fold."""
-    config = dict(validation_config or load_validation_config())
+def borehole_cv_parts(data, config):
+    """Yield the same inner and outer borehole partitions for each estimator."""
     if config.get('mode') != 'borehole':
         raise ValueError('Phi 5-fold CV requires borehole mode')
     if type(config.get('n_splits', 5)) is not int or config.get('n_splits', 5) != 5:
         raise ValueError('Phi CV requires n_splits=5')
-    config['n_splits'] = 5
     if data[ID_COLUMN].isna().any():
         raise ValueError('Missing borehole IDs')
     holes = np.array(sorted(data[ID_COLUMN].unique()))
     if len(holes) < 5:
         raise ValueError('Phi 5-fold CV requires at least 5 boreholes')
-    root = output_path()
-    root.mkdir(parents=True, exist_ok=True)
-    frame = data.copy()
-    frame['cv_row_id'] = np.arange(len(frame))
-    folds, predictions, memberships = [], [], []
+    frame = data.assign(cv_row_id=np.arange(len(data)))
     splitter = KFold(n_splits=5, shuffle=True, random_state=config['random_state'])
     for fold, (train_holes, test_holes) in enumerate(splitter.split(holes), 1):
         outer_train = frame.loc[frame[ID_COLUMN].isin(holes[train_holes])].copy()
@@ -260,6 +248,22 @@ def train_and_evaluate(
         train, validation = outer_train.iloc[ti], outer_train.iloc[vi]
         if min(len(train), len(validation), len(test)) < 2:
             raise ValueError(f'Fold {fold} needs at least two rows in train, validation and test')
+        yield fold, outer_train, train, validation, test
+
+
+def train_and_evaluate(
+    data: pd.DataFrame,
+    numeric_features: Sequence[str],
+    categorical_features: Sequence[str],
+    validation_config=None,
+):
+    """Five-fold borehole CV, with early stopping isolated from each outer test fold."""
+    config = dict(validation_config or load_validation_config())
+    config.setdefault('n_splits', 5)
+    root = output_path()
+    root.mkdir(parents=True, exist_ok=True)
+    folds, predictions, memberships = [], [], []
+    for fold, outer_train, train, validation, test in borehole_cv_parts(data, config):
         directory = root / 'evaluation' / f'fold_{fold}'
         directory.mkdir(parents=True, exist_ok=True)
         parts = [part.assign(_validation_group=part[ID_COLUMN].astype(str))
@@ -316,7 +320,7 @@ def train_and_evaluate(
               final_tree_count_method='median of fold early-stopping tree counts')
     metrics = dict(test=aggregate, cross_validation=cv,
                    rows={'total': len(data), 'test': len(data)},
-                   boreholes={'total': len(holes), 'test': len(holes)},
+                   boreholes={'total': int(data[ID_COLUMN].nunique()), 'test': int(data[ID_COLUMN].nunique())},
                    split_method='borehole_5fold_cv', validation_config=config,
                    best_iteration=cv['final_n_estimators'] - 1, target_cap=TARGET_MAX,
                    numeric_features=list(numeric_features), categorical_features=list(categorical_features),

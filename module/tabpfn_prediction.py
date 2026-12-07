@@ -7,8 +7,8 @@ import json
 import math
 import zipfile
 from module.paths import project_path
-from module.run_artifacts import read_json,write_json,archive_grid,training_record
-from module.tabpfn_preparation import _sha256
+from module.config_io import read_json, write_json, sha256 as _sha256
+from module.run_artifacts import archive_grid, training_record
 
 
 def prediction_config(run):
@@ -105,7 +105,7 @@ def load_assets(run,config,options):
         expected=metadata['output_sha256'].get('n_distribution/n_value.npy')
         if not expected or _sha256(path)!=expected:raise ValueError('Saved stage-02 N grid is missing or changed')
         grid=np.load(path,mmap_mode='r')
-        from module.gamma_config import grid_shape
+        from module.raster import grid_shape
         if grid.shape!=grid_shape(config['spatial']):raise ValueError('Saved N grid shape differs from target grid')
         artifact=dict(grid=grid,spatial=config['spatial'],metadata=metadata['n_distribution_source'])
     # Official restoration initializes stored context, not a new fit.

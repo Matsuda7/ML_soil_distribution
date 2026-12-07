@@ -1,0 +1,31 @@
+{
+  "model_selection": {
+    // best（既定）は検証最良、specified は名前指定、all は全成功モデルを個別出力。
+    "mode": "best",
+    // 既定 null。specified の場合のみ、学習済 leaderboard にあるモデル名を指定。
+    "model_name": null
+  },
+  "inference": {
+    // 1回に推論する行数。正整数、既定 10000。小さくすると推論時のメモリを抑制。
+    "batch_size": 10000,
+    // true（既定）で推論モデルのメモリ常駐を試行。false で通常のディスク読み込み。
+    "persist_models": true,
+    // 常駐モデルの利用メモリ比率。0より大きく1以下、既定 0.4。persist_models に依存。
+    "max_memory_fraction": 0.4
+  },
+  "output": {
+    // true（既定）でチャンクCSVに x/y を保存。false の場合は互換CSV・φ描画に制約。
+    "save_coordinates": true,
+    // true（既定）でチャンクCSVに予測深度を保存。
+    "save_depth": true,
+    // true（既定）で補正前の予測値をチャンクCSVに保存。
+    "save_raw_predictions": true,
+    // true（既定）で補正後の予測値と既存形式の分布製品を保存。
+    // false は補正前CSVのみ。少なくとも raw/corrected の一方が必要。
+    "save_corrected_predictions": true,
+    // true（既定）で推論ログを保存。
+    "save_prediction_log": true,
+    // true（既定）で推論JSONCと解決済の推論設定を保存。
+    "save_config": true
+  }
+}

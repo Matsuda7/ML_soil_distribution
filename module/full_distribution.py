@@ -15,9 +15,9 @@ from module.model_comparison import sha256, environment, dense
 from module.comparison_data import load_target, TARGETS
 from module.comparison_models import build_model, save_model
 from module.comparison_distribution import grid_chunks
-from module.gamma_config import grid_shape
+from module.raster import grid_shape
 from module.gamma_features import model_frame
-from module.gamma_prediction import grid_indices
+from module.raster import grid_indices
 from module.xgb_common import build_preprocessor
 
 
@@ -157,8 +157,8 @@ def prepare(config,spatial,source,output):
             if not np.isfinite(values).all():raise ValueError('Nonfinite XGBoost prediction')
             grids[target][yi,xi]=values;grids[target].flush()
             if target=='N':
-                from module.phi_prediction import PHI_MAX_DEG
-                phi[yi,xi]=np.minimum(np.sqrt(15*np.clip(values,0,50))+15,PHI_MAX_DEG);phi.flush()
+                from module.soil_properties import n_to_phi
+                phi[yi,xi]=n_to_phi(values);phi.flush()
         cols=list(dict.fromkeys(['x','y','depth']+[f for s in config['targets'].values() for f in s['numeric_features']+s['categorical_features']]))
         temp=feature_path.with_suffix('.tmp')
         frame[cols].to_csv(temp,index=False,compression='gzip');temp.replace(feature_path)
@@ -195,8 +195,8 @@ def recompute_xgboost(config,spatial,source,output):
             if not np.isfinite(values).all():raise ValueError('Nonfinite prediction')
             grids[target][yi,xi]=values;grids[target].flush()
             if target=='N':
-                from module.phi_prediction import PHI_MAX_DEG
-                phi[yi,xi]=np.minimum(np.sqrt(15*np.clip(values,0,50))+15,PHI_MAX_DEG);phi.flush()
+                from module.soil_properties import n_to_phi
+                phi[yi,xi]=n_to_phi(values);phi.flush()
         total+=len(frame)
         atomic_json(output/'prepare_status.json',dict(status='running',stage='dense_xgboost',rows=total,total_rows=manifest['rows'],updated_at=now()))
         print('XGBoost dense',total,'/',manifest['rows'],flush=True)

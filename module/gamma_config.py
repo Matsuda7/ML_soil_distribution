@@ -1,6 +1,7 @@
 """Gamma-specific model/depth configuration; shared geographic inputs with phi."""
 import json
 import math
+from module.raster import grid_shape
 from module.paths import CONFIG, project_path
 from module.xgb_common import load_model_config
 
@@ -15,17 +16,6 @@ def selected_kinds(config):
     if kind not in KINDS:
         raise ValueError('gamma_kind must be wet or dry')
     return (kind,)
-
-
-def grid_shape(spatial):
-    bounds = spatial['property_mask_bounds']
-    spacing = float(spatial['grid_spacing_m'])
-    if not math.isfinite(spacing) or spacing <= 0 or spacing != float(spatial['property_mask_spacing_m']):
-        raise ValueError('Gamma grid and prop spacing must be the same positive value')
-    sizes = [(float(bounds[hi])-float(bounds[lo]))/spacing for lo,hi in [('ymin','ymax'),('xmin','xmax')]]
-    if any(not math.isfinite(n) or n < 1 or not math.isclose(n, round(n), abs_tol=1e-7) for n in sizes):
-        raise ValueError('Invalid gamma grid bounds')
-    return tuple(int(round(n))+1 for n in sizes)
 
 
 def load_config(path=None):

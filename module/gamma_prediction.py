@@ -9,23 +9,9 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from module.paths import project_path
-from module.gamma_config import grid_shape
 from module.gamma_features import load_dem, geographic_context, enrich, model_frame
-from module.raster import read_binary_mask,boundary_segments,save_text_matrix
+from module.raster import grid_indices, grid_shape, read_binary_mask, boundary_segments, save_text_matrix
 LOGGER=logging.getLogger(__name__)
-
-
-def grid_indices(points,spatial,shape):
-    b=spatial['property_mask_bounds'];step=float(spatial['grid_spacing_m'])
-    x=points.x.to_numpy(dtype=float);y=points.y.to_numpy(dtype=float)
-    if not (np.isfinite(x).all() and np.isfinite(y).all()):
-        raise ValueError('Non-finite prediction coordinates')
-    xi=np.rint((x-b['xmin'])/step).astype(np.int64);yi=np.rint((y-b['ymin'])/step).astype(np.int64)
-    inside=(xi>=0)&(xi<shape[1])&(yi>=0)&(yi<shape[0])
-    aligned=np.isclose(x,b['xmin']+xi*step,rtol=0,atol=1e-4)&np.isclose(y,b['ymin']+yi*step,rtol=0,atol=1e-4)
-    if np.any(inside & ~aligned):
-        raise ValueError('Prediction grid is not aligned with configured prop/DEM spacing')
-    return xi,yi,inside
 
 
 def predict_points(points,depth,config,context,models,n_artifact=None):
@@ -42,7 +28,8 @@ def predict_points(points,depth,config,context,models,n_artifact=None):
         for name in ('n_value','n_ensemble_std','n_lower','n_upper'):
             output[name] = enriched[name]
     for kind,(model,preprocessor,metrics) in models.items():
-        features=model_frame(enriched,metrics['numeric_features'],metrics['categorical_features'])
+        features=(enriched if config.get('estimator')=='autogluon' else
+                  model_frame(enriched,metrics['numeric_features'],metrics['categorical_features']))
         values=model.predict(preprocessor.transform(features))
         if not np.isfinite(values).all():
             raise ValueError(f'Non-finite {kind} gamma prediction')
@@ -69,12 +56,18 @@ def plot_maps(matrices,mask,config,output):
         from module.observed_overlay import add_overlay
         add_overlay(ax,image,kind,config,Path(output)/f'gamma_{kind}_observed_overlay.csv')
         ax.add_collection(LineCollection(segments,colors='#333333',linewidths=.6))
-        fig.colorbar(image,ax=ax,label=f'γ_{kind} [kN/m³]',shrink=.8)
-        label='Wet' if kind=='wet' else 'Dry'
-        ax.set(title=f'{label} unit weight at depth {config["prediction_depth_m"]:g} m\nModel: {config.get("distribution_model", "no_n")}',
-               xlabel='Y (m) — Japan Plane Rectangular CS VII',ylabel='X (m) — Japan Plane Rectangular CS VII',aspect='equal')
-        ax.ticklabel_format(axis='both', style='plain', useOffset=False)
-        fig.tight_layout();fig.savefig(Path(output)/f'gamma_{kind}.png',dpi=180,bbox_inches='tight');plt.close(fig)
+        colorbar=fig.colorbar(image,ax=ax,pad=.025)
+        colorbar.set_label(f'{"湿潤" if kind == "wet" else "乾燥"}単位体積重量 γ [kN/m³]',
+                           fontfamily='Noto Sans CJK JP')
+        ax.set_aspect('equal')
+        ax.set_axis_off()
+        fig.tight_layout()
+        from module.observed_overlay import add_observed_key
+        rightmost_x=bounds['xmin']+np.flatnonzero(np.isfinite(sampled).any(axis=0))[-1]*config['display_spacing_m']
+        add_observed_key(fig,ax,colorbar.ax,rightmost_x)
+        from module.observed_overlay import enlarge_figure_text
+        enlarge_figure_text(fig)
+        fig.savefig(Path(output)/f'gamma_{kind}.png',dpi=180,bbox_inches='tight');plt.close(fig)
 
 
 def predict_grid(config,models,output,max_chunks=None,n_artifact=None,point_predictor=None):
@@ -87,7 +80,10 @@ def predict_grid(config,models,output,max_chunks=None,n_artifact=None,point_pred
     spatial=config['spatial'];shape=grid_shape(spatial)
     mask=read_binary_mask(project_path(spatial['property_mask']),shape)
     context=(load_dem(config),*geographic_context(config)) if point_predictor is None else None
-    matrices={kind:np.lib.format.open_memmap(output/f'gamma_{kind}.npy',mode='w+',dtype=np.float32,shape=shape) for kind in models}
+    options=config.get('prediction_output',{})
+    corrected=options.get('save_corrected_predictions',True)
+    matrices={kind:np.lib.format.open_memmap(output/f'gamma_{kind}.npy',mode='w+',dtype=np.float32,shape=shape)
+              for kind in models} if corrected else {}
     for grid in matrices.values():grid[:]=np.nan
     seen=np.zeros(shape,dtype=bool)
     total=0;processed=0;outside=0;skipped=0;violations=0;partial=False
@@ -115,6 +111,13 @@ def predict_grid(config,models,output,max_chunks=None,n_artifact=None,point_pred
         for kind,grid in matrices.items():grid[yi,xi]=predicted[f'gamma_{kind}_kn_m3'].to_numpy(dtype=np.float32)
         seen[yi,xi]=True
         path=chunks_dir/f'gamma_{number:06d}.csv.gz';temporary=path.with_suffix('.gz.tmp')
+        if options:
+            if not options['save_coordinates']: predicted=predicted.drop(columns=['x','y'])
+            if not options['save_depth']: predicted=predicted.drop(columns='depth')
+            for kind in models:
+                field=f'gamma_{kind}_kn_m3'
+                if options['save_raw_predictions']: predicted[f'gamma_{kind}_raw_kn_m3']=predicted[field]
+                if not corrected: predicted=predicted.drop(columns=[field,f'density_{kind}_g_cm3'])
         predicted.to_csv(temporary,index=False,compression={'method':'gzip','compresslevel':1})
         temporary.replace(path)
         total+=len(predicted)
@@ -131,7 +134,7 @@ def predict_grid(config,models,output,max_chunks=None,n_artifact=None,point_pred
         'depth_outside_training_range':{k: not (m[2]['training_depth_range_m'][0]<=config['prediction_depth_m']<=m[2]['training_depth_range_m'][1]) for k,m in models.items()}}
     (output/'prediction_summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
     # Partial computations retain diagnostic arrays/chunks, but do not publish final maps.
-    if status=='complete':
+    if status=='complete' and corrected:
         if config['write_text_matrix']:
             for kind,grid in matrices.items():
                 save_text_matrix(output/f'gamma_{kind}.txt.gz',grid,mask)

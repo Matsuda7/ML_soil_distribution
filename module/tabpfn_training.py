@@ -6,8 +6,7 @@ import platform
 import subprocess
 from time import perf_counter
 from module.paths import TABPFN_TRAINING,ROOT,project_path
-from module.tabpfn_preparation import _sha256
-from module.run_artifacts import read_json,write_json
+from module.config_io import read_json, write_json, sha256 as _sha256
 
 
 def select_dataset(options,prepared_data=None):

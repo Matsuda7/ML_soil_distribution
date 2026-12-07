@@ -1,5 +1,5 @@
 """XGBoost estimator construction and bounded-memory prediction batches."""
-import numpy as np
+from module.prediction_output import predict_in_batches
 from module.xgb_common import build_regressor
 
 
@@ -14,14 +14,7 @@ def build_model(name, config, rows, columns):
 
 
 def predict_batches(model, values, batch_size):
-    if type(batch_size) is not int or batch_size < 1:
-        raise ValueError('batch_size must be a positive integer')
-    result = [np.asarray(model.predict(values[start:start + batch_size]), dtype=float)
-              for start in range(0, len(values), batch_size)]
-    predicted = np.concatenate(result) if result else np.empty(0)
-    if not np.isfinite(predicted).all():
-        raise ValueError('Non-finite predictions')
-    return predicted
+    return predict_in_batches(model.predict, values, batch_size)
 
 
 def save_model(model, name, directory):

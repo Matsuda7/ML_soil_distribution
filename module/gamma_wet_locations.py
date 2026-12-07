@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from module.paths import project_path
 from module.soil_tests import load_test_records, project_records
-from module.gamma_config import grid_shape
+from module.raster import grid_shape
 from module.raster import read_binary_mask, boundary_segments
 
 GRAINS = ['gravel_fraction', 'sand_fraction', 'silt_fraction', 'clay_fraction']

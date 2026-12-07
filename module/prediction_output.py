@@ -20,3 +20,28 @@ def prepare_chunk_output(output_dir: Path, resume: bool, policy: str = "error"):
     output_dir.rename(destination)
     output_dir.mkdir()
     return destination
+
+
+def predict_in_batches(predict, values, batch_size, *, progress=None, oom_message=None):
+    """Evaluate a one-dimensional regressor with bounded batch memory."""
+    from time import perf_counter
+    import numpy as np
+
+    if type(batch_size) is not int or batch_size < 1:
+        raise ValueError('batch_size must be a positive integer')
+    batches = []
+    for start in range(0, len(values), batch_size):
+        batch = values[start:start + batch_size]
+        started = perf_counter()
+        try:
+            predicted = np.asarray(predict(batch), dtype=float)
+        except RuntimeError as error:
+            if oom_message and 'out of memory' in str(error).lower():
+                raise RuntimeError(oom_message) from error
+            raise
+        if predicted.shape != (len(batch),) or not np.isfinite(predicted).all():
+            raise ValueError('Expected one finite prediction per input row')
+        batches.append(predicted)
+        if progress is not None:
+            progress(len(predicted), perf_counter() - started)
+    return np.concatenate(batches) if batches else np.empty(0)
