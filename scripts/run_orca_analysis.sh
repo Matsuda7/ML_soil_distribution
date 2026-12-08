@@ -13,7 +13,7 @@ if (( $# )); then shift; fi
 config="${SOIL_CONFIG:-config/pipeline.autogluon-phi.jsonc}"
 if [[ "$model" == auto ]]; then
     config="${SOIL_CONFIG:-config/pipeline.jsonc}"
-    for interpreter in "${SOIL_PYTHON:-python3.12}" "$env_root"/{autogluon,xgboost,tabpfn}/bin/python; do
+    for interpreter in "${SOIL_PYTHON:-python3.12}" "$env_root"/{autogluon,xgboost}/bin/python; do
         if ! "$interpreter" -c 'import encodings' >/dev/null 2>&1; then
             continue
         fi
@@ -29,8 +29,7 @@ fi
 case "$model" in
     autogluon) import_check='from module.autogluon_training import predictor_class; predictor_class()' ;;
     xgboost) import_check='import geopandas, joblib, matplotlib, pandas, scipy, sklearn, xgboost' ;;
-    tabpfn) import_check='from tabpfn import TabPFNRegressor' ;;
-    *) echo "Unknown model: $model. Use auto, autogluon, xgboost, or tabpfn." >&2; exit 2 ;;
+    *) echo "Unknown model: $model. Use auto, autogluon, or xgboost." >&2; exit 2 ;;
 esac
 for option in "$@"; do
     case "$option" in

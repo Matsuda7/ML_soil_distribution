@@ -15,7 +15,7 @@ AutoGluon Tabular 1.4.0を使い、φの元になるSPT N値、有効粘着力 c
 
 数値は浮動小数点、地質などのカテゴリは pandas の category 型で渡し、AutoGluonが欠損処理と特徴量変換を学習します。孔IDは分割と記録に使います。N値の範囲・深度フィルタ、c′の試験種別と対象抽出、単位体積重量の密度換算は既存データ処理に従います。
 
-φ評価の5-foldと各foldの内部検証はXGBoostと同じ分割です。分布用φモデルは独立に1回学習し、全観測から孔単位の検証集合を別途確保します。cとγでは既存の孔単位ホールドアウトで学習した predictor を分布に使用します。TabPFNとの比較は、cの入力データと検証設定が一致する場合に分割が一致します。AutoGluonの外部指標は既存の物性補正後の予測で計算します。φのXGBoost CVは検証後に外側の学習孔で再学習するため、AutoGluonと比較するときは分割の一致と学習手順の差を考慮してください。
+φ評価の5-foldと各foldの内部検証はXGBoostと同じ分割です。分布用φモデルは独立に1回学習し、全観測から孔単位の検証集合を別途確保します。cとγでは既存の孔単位ホールドアウトで学習した predictor を分布に使用します。AutoGluonの外部指標は既存の物性補正後の予測で計算します。φのXGBoost CVは検証後に外側の学習孔で再学習するため、AutoGluonと比較するときは分割の一致と学習手順の差を考慮してください。
 
 ## 設定
 
@@ -77,7 +77,7 @@ git pull --ff-only
 mkdir -p stdout stderr
 ```
 
-`config/model.jsonc` の `model` を `autogluon`、`xgboost`、または `tabpfn` に設定し、`config/pipeline.jsonc` で対象と工程を選びます。TabPFNを使う場合は対象を `c` にします。環境を準備してから投入します。
+`config/model.jsonc` の `model` を `autogluon` または `xgboost` に設定し、`config/pipeline.jsonc` で対象と工程を選びます。環境を準備してから投入します。
 
 ```bash
 bash scripts/setup_environment.sh

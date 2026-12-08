@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from module.run_artifacts import trained_run, archive_grid, write_json, read_json
-from module.model_backend import selected_model, get_backend
+from module.model_backend import selected_model
 
 
 class RunArtifactsTests(unittest.TestCase):
@@ -51,12 +51,10 @@ class RunArtifactsTests(unittest.TestCase):
             wait.assert_not_called()
             self.assertEqual(list(Path(tmp).iterdir()), [])
 
-    def test_tabpfn_stage03_dispatch_is_explicit(self):
-        with patch('module.model_backend.load_model_settings',return_value={'model':'tabpfn'}):
-            self.assertEqual(selected_model(),'tabpfn')
-            with patch('module.tabpfn_training.train_cohesion',return_value={'status':'trained'}) as train:
-                self.assertEqual(get_backend().train('c'),{'status':'trained'})
-                train.assert_called_once_with(prepared_data=None)
+    def test_unavailable_backend_is_rejected(self):
+        with patch('module.model_backend.load_model_settings', return_value={'model': 'unavailable'}):
+            with self.assertRaisesRegex(ValueError, 'available models: xgboost, autogluon'):
+                selected_model()
 
     def test_explicit_run_must_match_target_and_estimator(self):
         with tempfile.TemporaryDirectory() as tmp:

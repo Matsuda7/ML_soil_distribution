@@ -1,19 +1,9 @@
 {
-  // 手法は autogluon、xgboost、tabpfn から選択。orcaの go.sh もこの設定を参照。
+  // 手法は autogluon、xgboost から選択。orcaの go.sh もこの設定を参照。
   "model": "autogluon",
   "training_min_depth_m": 0,
   "training_max_depth_m": 10,
   "include_n50": true,
   "prediction_depth_m": 5.0,
-  "observed_depth_tolerance_m": 1.0,
-  "tabpfn": {
-    "dataset_directory": null,
-    "model_version": "v2",
-    "model_path": "data/models/tabpfn/tabpfn-v2-regressor.ckpt",
-    "device": "cuda",
-    "cpu_threads": null,
-    "n_estimators": 8,
-    "predict_batch_size": 256,
-    "prediction_fit_mode": "fit_with_cache"
-  }
+  "observed_depth_tolerance_m": 1.0
 }

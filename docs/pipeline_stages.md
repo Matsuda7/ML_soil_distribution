@@ -6,9 +6,7 @@
 python run_analysis.py
 ```
 
-config/model.jsoncのmodelでモデルを指定します。現在はxgboostの全工程と、tabpfnの有効粘着力cの02前処理・03学習検証・04分布作成に対応しています。
-tabpfnのphi/gammaは未実装です。別モデルによる代替実行は行いません。
-[TabPFN用c学習表](tabpfn_c_preparation.md)を参照してください。
+config/model.jsoncのmodelでXGBoostまたはAutoGluonを選びます。両手法で収集・学習表作成を共有します。
 config/model.jsonc、共通のvalidation.json・spatial.json、data/はモデル間で共有できる配置です。
 
 ## 工程
@@ -21,7 +19,7 @@ config/model.jsonc、共通のvalidation.json・spatial.json、data/はモデル
 | 04 | 04_create_distributions.py | 学習済みモデルを読み込み、分布CSV・行列・図を作成 |
 
 02・03・04はmodule/model_backend.pyを通してモデル固有のフックへ接続します。
-現在の接続先はmodule/backends/xgboost.pyです。共通の収集・出力・工程制御はmodule/にあります。
+接続先はmodule/backends/xgboost.pyとmodule/backends/autogluon.pyです。共通の収集・出力・工程制御はmodule/にあります。
 将来、モデル固有の前処理が必要ならそのモデルのprepareを実装し、共通前処理は再利用します。
 旧xgboost_analysis/ディレクトリは廃止しました。
 

@@ -19,21 +19,10 @@ if [[ "$profile" == auto ]]; then
 fi
 case "$profile" in
     xgboost) requirements=requirements.txt ;;
-    tabpfn) requirements=requirements-tabpfn.txt ;;
     autogluon) requirements=requirements-autogluon.txt ;;
-    *) echo "Usage: bash scripts/setup_environment.sh [auto|xgboost|tabpfn|autogluon] [cpu|default]" >&2; exit 2 ;;
+    *) echo "Usage: bash scripts/setup_environment.sh [auto|xgboost|autogluon] [cpu|default]" >&2; exit 2 ;;
 esac
-build="${2:-}"
-if [[ -z "$build" ]]; then
-    build=cpu
-    if [[ "$profile" == tabpfn ]]; then
-        build="$("$base_python" -c '
-from module.configuration import load_model_settings
-device = load_model_settings().get("tabpfn", {}).get("device", "cpu")
-print("cpu" if device == "cpu" else "default")
-')"
-    fi
-fi
+build="${2:-cpu}"
 case "$build" in
     cpu|default) ;;
     *) echo 'PyTorch build must be cpu or default' >&2; exit 2 ;;

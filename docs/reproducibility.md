@@ -4,12 +4,11 @@ GitHubではPythonコード、設定、依存関係、セットアップスク�
 
 | 保存先 | 扱い |
 | --- | --- |
-| `config/`、`requirements*.txt`、`scripts/`、`benchmark/` | 手法と実行条件、環境の作り方をGitで管理します。 |
+| `config/`、`requirements*.txt`、`scripts/` | 手法と実行条件、環境の作り方をGitで管理します。 |
 | `data/raw/` | 元データの保管先です。01は指定ソースを取り込み、対応する土質試験XMLを取得できます。別途配布される原本のバージョンやチェックサムは配布元で管理します。 |
 | `data/interim/`、`data/cache/`、`data/training/` | 01・02や解析処理で再生成するため、Gitから除外します。 |
-| `data/models/` | TabPFNのベースチェックポイントなどを外部から配置します。 |
 | `results/`、`logs/`、`metadata/` | 解析結果・実行時記録を保存し、Gitから除外します。ディレクトリの目印と説明書は管理します。 |
-| `.venvs/` | `xgboost/`、`tabpfn/`、`autogluon/` を格納します。環境そのものはGitから除外します。 |
+| `.venvs/` | `xgboost/` と `autogluon/` を格納します。環境そのものはGitから除外します。 |
 
 ## φのAutoGluon解析
 
@@ -26,7 +25,7 @@ bash scripts/setup_environment.sh autogluon
 
 01を実行する前に、ボーリングCSV、DEM、地質シェープファイル一式、J-SHISデータ、格子・マスク、設定した説明変数が必要とする追加原本を置きます。取込元を使う場合は `config/pipeline.jsonc` の `sources` に `{"source": "元データのパス", "destination": "data/raw/配置先"}` を設定します。ディレクトリなら `"directory": true` を加えます。配布元と版をそろえ、`data/raw/collection_manifest.json` のSHA-256で取り込み内容を照合できます。01は配布元が用意する原本そのものを生成する工程ではありません。
 
-XGBoostやTabPFNはセットアップ時の引数を対応する名前に替えます。WSLのWindowsマウント上で展開が遅い場合は、`SOIL_VENV_ROOT` にLinux側のディレクトリを指定し、セットアップが表示したPythonを使います。新しい仮想環境はセットアップから作り直し、既存環境の実体は移動せずに参照できます。
+XGBoostはセットアップ時の引数を `xgboost` に替えます。WSLのWindowsマウント上で展開が遅い場合は、`SOIL_VENV_ROOT` にLinux側のディレクトリを指定し、セットアップが表示したPythonを使います。新しい仮想環境はセットアップから作り直し、既存環境の実体は移動せずに参照できます。
 
 ## モジュールの責務
 
