@@ -36,6 +36,12 @@ XGBoostやTabPFNはセットアップ時の引数を対応する名前に替え�
 - `prediction_output.py` は推論バッチとチャンクの出力先を扱います。
 - `soil_properties.py` はN値の上下限とφ換算を定義します。
 
-今後は01〜04の現行経路と比較実験の依存関係を一覧化し、安定した入口を維持したまま、実験用コードを段階的にサブパッケージへ移せます。前処理や地盤物性の補正を共通化する場合は、対象ごとの欠損・マスク・境界値の仕様をテストで固定してから移すと、旧成果物との互換性を確認しやすくなります。
+| 実行経路 | 呼び出し先 |
+| --- | --- |
+| 01〜04の番号付きコマンド | `module/pipeline.py` → 収集・準備・学習・推論。手法の切り替えは `module/backends/`。 |
+| `run_analysis.py --stage compare` | `module/experiments/comparison/evaluation.py` → 学習表・空間分割は `data.py`、モデル処理は `models.py`、結果の描画は `reporting.py`、比較用の格子推定は `distribution.py`。 |
+| `python -m module.full_distribution` | 比較用パッケージのデータ・モデル・格子処理を再利用する全域分布コマンド。 |
 
-GitHub側のγの実行条件は `config/pipeline.gamma.jsonc` に保存しています。使う手法を明示して `python run_analysis.py --model xgboost --config config/pipeline.gamma.jsonc --plan` で工程を確認できます。
+共通の格子計算とバッチ推論は、両経路から参照できる上記の共通モジュールに置きます。
+
+γを実行する場合は、`config/pipeline.jsonc` の対象と工程を設定し、`python run_analysis.py --model xgboost --plan` で確認できます。

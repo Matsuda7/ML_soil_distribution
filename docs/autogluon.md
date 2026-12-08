@@ -1,6 +1,6 @@
 # AutoGluonによる地盤物性の推定
 
-AutoGluon Tabular 1.4.0を使い、φの元になるSPT N値、有効粘着力 c′、湿潤・乾燥単位体積重量 γ の回帰モデルを学習します。既存の `config/model.json` の `model` に `autogluon` を設定するか、各コマンドに `--model autogluon` を渡します。
+AutoGluon Tabular 1.4.0を使い、φの元になるSPT N値、有効粘着力 c′、湿潤・乾燥単位体積重量 γ の回帰モデルを学習します。既存の `config/model.jsonc` の `model` に `autogluon` を設定するか、各コマンドに `--model autogluon` を渡します。
 
 ## ステージと入力
 
@@ -11,7 +11,7 @@ AutoGluon Tabular 1.4.0を使い、φの元になるSPT N値、有効粘着力 c
 | `03_train_validate.py` | 既存の観測表を読み、孔単位で分割し、AutoGluonに学習表と明示的な検証表を渡します。保存先は `results/YYYYMMDD/<対象>/` です。 |
 | `04_create_distributions.py` | 保存モデルを読み込み、既存の格子前処理、補正、分布出力と描画を実行します。 |
 
-学習表の場所は `data/training/xgboost/` 以下の `phi/model_dataset.csv`、`c/model_A/model_dataset.csv`、`gamma/{wet,dry}.csv` です。目的変数はφ用の `n_value`、cとγの `target` です。説明変数は各対象の `features.jsonc`、深度とN=50の採否は `config/model.json`、格子とマスクは既存の空間設定、データ分割は既存の共通・対象別検証設定を参照します。
+学習表の場所は `data/training/xgboost/` 以下の `phi/model_dataset.csv`、`c/model_A/model_dataset.csv`、`gamma/{wet,dry}.csv` です。目的変数はφ用の `n_value`、cとγの `target` です。説明変数は各対象の `features.jsonc`、深度とN=50の採否は `config/model.jsonc`、格子とマスクは既存の空間設定、データ分割は既存の共通・対象別検証設定を参照します。
 
 数値は浮動小数点、地質などのカテゴリは pandas の category 型で渡し、AutoGluonが欠損処理と特徴量変換を学習します。孔IDは分割と記録に使います。N値の範囲・深度フィルタ、c′の試験種別と対象抽出、単位体積重量の密度換算は既存データ処理に従います。
 
@@ -67,26 +67,44 @@ python 04_create_distributions.py --model autogluon --targets gamma --gamma-kind
 
 ## orcaのPBS実行
 
-GitHubから取り込み、対象の学習表と格子入力を用意します。既定では両手法が同じφの設定を使い、03の学習・評価と04の分布推定を行います。
+orcaのリポジトリ直下で、既存のローカル `go.sh` を初回だけ退避してから更新します。
 
 ```bash
+if [ -e go.sh ] && ! git ls-files --error-unmatch go.sh >/dev/null 2>&1; then
+    mv -- go.sh "go.sh.local.$(date +%Y%m%d-%H%M%S)"
+fi
 git pull --ff-only
 mkdir -p stdout stderr
-
-# 実行する手法を選んで、どちらか一方を投入
-qsub -N ag_phi -v SOIL_MODEL=autogluon scripts/orca_analysis.pbs
-qsub -N xgb_phi -v SOIL_MODEL=xgboost scripts/orca_analysis.pbs
 ```
+
+`config/model.jsonc` の `model` を `autogluon`、`xgboost`、または `tabpfn` に設定し、`config/pipeline.jsonc` で対象と工程を選びます。TabPFNを使う場合は対象を `c` にします。環境を準備してから投入します。
+
+```bash
+bash scripts/setup_environment.sh
+qsub go.sh
+```
+
+セットアップは `config/model.jsonc` のモデルに対応する環境を作ります。設定を切り替えたときに対象環境がなければ、セットアップを一度実行してください。ジョブは準備済みの環境を使って解析を行います。
 
 PBSスクリプトは提示されたTORQUE設定の `nodes=1:ppn=128:same03`、`walltime=500:00:00`、標準出力・標準エラーの保存先を使います。作業場所は投入元の `PBS_O_WORKDIR` です。`OMP_NUM_THREADS` には割当スロット数を設定します。実際の学習並列度は各手法の設定にも従います。φのXGBoostは既存の `n_jobs=4` を使用します。
 
-初回は依存をインストールし、使えるPython 3.12がなければ `uv` で専用のPythonを用意します。計算ノードからパッケージを取得できない場合は、取得できるノードで、投入する手法の環境を先に準備してください。
+環境準備には利用できるPython 3.12が必要です。 `uv` がある場合は `uv venv --seed` でpipを用意します。実行計画を確かめる場合は、環境を準備したあとで `bash scripts/run_orca_analysis.sh auto --plan` を実行します。学習表が未作成の場合は、対象手法の環境で先に02を実行します。別の設定や手法をジョブごとに指定する場合は、たとえば `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.jsonc go.sh` と指定できます。
+
+### PyPIへ接続できない場合
+
+Linux x86_64・CPU版PyTorchのAutoGluon環境は、外部接続できるLinux x86_64のPython 3.12端末でwheelを用意し、orcaに転送できます。取得元端末のリポジトリ直下で実行します。
 
 ```bash
-bash scripts/run_orca_analysis.sh autogluon --plan
-bash scripts/run_orca_analysis.sh xgboost --plan
+wheelhouse=.venvs/wheelhouse/autogluon
+lock=config/environments/autogluon-linux-x86_64-py312-cpu.txt
+mkdir -p "$wheelhouse"
+python3.12 -m pip download --only-binary=:all: --no-deps -d "$wheelhouse" \
+    -r <(sed '/^torch==/d' "$lock")
+python3.12 -m pip download --only-binary=:all: --no-deps -d "$wheelhouse" \
+    --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1+cpu'
+scp -r .venvs/wheelhouse matsuda@orca:~/XGB_soil_setting_orca/.venvs/
 ```
 
-`--plan` は環境の準備と実行計画の表示を行います。学習表が未作成の場合は、対象手法の環境で先に02を実行します。既存の `bash scripts/run_orca_autogluon.sh` も利用できます。別のパイプライン設定を使う場合は `qsub -v SOIL_MODEL=xgboost,SOIL_CONFIG=config/pipeline.gamma.jsonc scripts/orca_analysis.pbs` のように指定します。
+orca上で `git pull --ff-only` を実行し、`bash scripts/setup_environment.sh` で環境を準備します。既定のwheelhouseが存在すると、pipを含む依存をそこからだけインストールします。準備が成功したら `qsub go.sh` で投入できます。仮想環境の作成にはorcaで起動できるPython 3.12が必要です。
 
 APIの対応範囲は [AutoGluon 1.4.0 TabularPredictor.fit](https://auto.gluon.ai/1.4/api/autogluon.tabular.TabularPredictor.fit.html) と [v1.4.0実装](https://github.com/autogluon/autogluon/blob/v1.4.0/tabular/src/autogluon/tabular/predictor/predictor.py) を参照してください。

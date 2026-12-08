@@ -5,10 +5,10 @@ from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 import pandas as pd
-from module.comparison_data import spatial_folds, load_target
-from module.comparison_reporting import metrics
-from module.comparison_models import predict_batches, build_model
-from module.model_comparison import evaluate_target
+from module.experiments.comparison.data import spatial_folds, load_target
+from module.experiments.comparison.reporting import metrics
+from module.experiments.comparison.models import predict_batches, build_model
+from module.experiments.comparison.evaluation import evaluate_target
 
 
 class ComparisonTests(unittest.TestCase):

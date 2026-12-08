@@ -62,7 +62,7 @@ def _cleanup_intermediates(output):
 def prepare_cohesion():
     """Build one learning table, one condition record, and retained N-grid data."""
     import pandas as pd
-    from module.paths import TABPFN_TRAINING, RAW, project_path
+    from module.paths import TABPFN_TRAINING, RAW, ROOT, project_path
     from module import c_model_a
     config=c_model_a.load_config()
     numeric,categorical=config['numeric_features'],config['categorical_features']
@@ -89,7 +89,8 @@ def prepare_cohesion():
                 n_source['read_summary']={k:v for k,v in n_source['read_summary'].items() if k!='chunks'}
         context['n_distribution_source']=n_source
         manifest=export_tables(data,numeric,categorical,output)
-        config_files=['config/model.json','config/validation.json','config/spatial.json',
+        from module.configuration import model_settings_path
+        config_files=[str(model_settings_path().relative_to(ROOT)), 'config/validation.json','config/spatial.json',
                       'config/c/prediction.json',config['model_config'],config['n_distribution_config']]
         inputs={str(name):_sha256(project_path(name)) for name in dict.fromkeys(config_files)}
         xml_inputs={str(path.relative_to(RAW)):_sha256(path) for path in sorted((RAW/'soiltest/strength').rglob('*.xml'))}

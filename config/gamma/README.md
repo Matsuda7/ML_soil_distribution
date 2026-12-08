@@ -31,7 +31,7 @@ config/gamma/
 | 分布に採用するモデル | `prediction.json` の distribution_model |
 | チャンク件数・表示間隔・テキスト出力 | `prediction.json` |
 | N値条件比較 | `n_comparison/settings.json` |
-| 学習深度・予測深度 | 共通の `config/model.json` |
+| 学習深度・予測深度 | 共通の `config/model.jsonc` |
 | 格子・領域・DEM | 共通の `config/spatial.json` |
 
 現在は `gamma_kind: wet`、`distribution_model: no_n`、N比較は `enabled: false`、分布作成は有効です。

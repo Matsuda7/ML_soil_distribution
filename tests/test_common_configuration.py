@@ -1,7 +1,9 @@
 """Shared configuration tests, written but not executed for source-only work."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
-from module.configuration import load_prediction_settings
+from module.configuration import load_model_settings, load_prediction_settings
 
 
 class CommonConfigurationTests(unittest.TestCase):
@@ -37,3 +39,15 @@ class CommonConfigurationTests(unittest.TestCase):
         with patch('module.configuration._read_json', side_effect=lambda p: settings[p]):
             config = load_prediction_settings('target.json')
         self.assertEqual(config['validation'], settings['custom.json'])
+
+    def test_prefers_jsonc_with_comments_and_falls_back_to_legacy_json(self):
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / 'config').mkdir()
+            legacy = directory / 'config/model.json'
+            modern = directory / 'config/model.jsonc'
+            legacy.write_text('{"model": "xgboost"}', encoding='utf-8')
+            with patch('module.configuration.project_path', side_effect=lambda path: directory / path):
+                self.assertEqual(load_model_settings()['model'], 'xgboost')
+                modern.write_text('{\n// Model for the PBS job\n"model": "autogluon"\n}', encoding='utf-8')
+                self.assertEqual(load_model_settings()['model'], 'autogluon')

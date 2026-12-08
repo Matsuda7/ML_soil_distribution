@@ -4,9 +4,10 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
+from module.config_io import sha256, write_json
 from module.paths import project_path
-from module.comparison_data import load_target, TARGETS
-from module.comparison_models import build_model, predict_batches, save_model
+from .data import load_target, TARGETS
+from .models import build_model, dense, predict_batches, save_model
 from module.xgb_common import build_preprocessor
 from module.gamma_features import model_frame
 
@@ -48,7 +49,6 @@ def grid_chunks(config):
 
 
 def distribute(config, output):
-    from module.model_comparison import dense, write_json, sha256
     options = config['distribution']
     spatial = json.loads(project_path('config/spatial.json').read_text())
     if options['depth_m'] < 0 or options['chunk_size'] < 1:
@@ -125,7 +125,7 @@ def distribute(config, output):
     if total == 0:
         raise ValueError('No prediction grid rows')
     if display:
-        from module.comparison_reporting import distribution_plots
+        from .reporting import distribution_plots
         distribution_plots(pd.concat(display, ignore_index=True), output)
     write_json(output / 'distribution_summary.json', dict(status='complete', rows=total,
                depth_m=options['depth_m'], format='csv.gz', invalid_raw_counts=invalid_counts,

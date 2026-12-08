@@ -143,7 +143,7 @@ def main(argv=None):
         if (args.model or selected_model())!='xgboost': parser.error('Independent spatial CV currently supports xgboost only')
         if args.plan:
             print(json.dumps(load_jsonc_config(project_path(args.comparison_config)),ensure_ascii=False,indent=2));return 0
-        from module.model_comparison import run_comparison
+        from module.experiments.comparison.evaluation import run_comparison
         return run_comparison(args.comparison_config,args.models,args.comparison_targets)
     if args.models or args.comparison_targets:
         parser.error('--models/--comparison-targets require --stage compare')

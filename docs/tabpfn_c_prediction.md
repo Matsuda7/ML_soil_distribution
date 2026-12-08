@@ -10,7 +10,7 @@ python 04_create_distributions.py --targets c
 
 既存の03モデルで動作するようにしています。03のmetricsに学習深度範囲がない旧形式の場合、
 03に記録された02の学習表のハッシュを検証して深度範囲だけを読みます。再学習はしません。
-`config/model.json` の `tabpfn.prediction_fit_mode` で04の推論方式を指定します。
+`config/model.jsonc` の `tabpfn.prediction_fit_mode` で04の推論方式を指定します。
 
 ```json
 "prediction_fit_mode": "fit_with_cache"

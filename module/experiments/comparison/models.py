@@ -1,6 +1,11 @@
 """XGBoost estimator construction and bounded-memory prediction batches."""
+import numpy as np
 from module.prediction_output import predict_in_batches
 from module.xgb_common import build_regressor
+
+
+def dense(values):
+    return np.asarray(values.toarray() if hasattr(values, 'toarray') else values, dtype=np.float32)
 
 
 def build_model(name, config, rows, columns):

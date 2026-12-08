@@ -17,9 +17,9 @@ from module.config_io import sha256, write_json
 from module.paths import project_path, RESULTS, ROOT
 from module.xgb_common import build_preprocessor, load_jsonc_config
 from module.gamma_features import model_frame
-from module.comparison_data import load_target, spatial_folds, TARGETS
-from module.comparison_models import build_model, predict_batches, save_model
-from module.comparison_reporting import metrics, plots
+from .data import load_target, spatial_folds, TARGETS
+from .models import build_model, dense, predict_batches, save_model
+from .reporting import metrics, plots
 
 
 def environment():
@@ -34,10 +34,6 @@ def environment():
     return dict(python=platform.python_version(), platform=platform.platform(), cpu=platform.processor(),
                 packages=packages, git_sha=git('rev-parse', 'HEAD'), git_status=git('status', '--short'),
                 timing='wall seconds; fit includes model initialization; predict includes batching')
-
-
-def dense(values):
-    return np.asarray(values.toarray() if hasattr(values, 'toarray') else values, dtype=np.float32)
 
 
 def evaluate_target(name, spec, config, output):
@@ -174,7 +170,7 @@ def run_comparison(config_path, models=None, targets=None):
     (pd.concat(predictions, ignore_index=True) if predictions else pd.DataFrame()).to_csv(output / 'oof_predictions.csv', index=False)
     # Distribution follows completed CV only, and uses a shared feature grid.
     if not errors and config.get('distribution', {}).get('enabled', False):
-        from module.comparison_distribution import distribute
+        from .distribution import distribute
         try:
             distribute(config, output)
         except Exception as error:

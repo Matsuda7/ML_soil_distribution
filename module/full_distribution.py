@@ -11,10 +11,11 @@ import joblib
 import numpy as np
 import pandas as pd
 from module.paths import project_path
-from module.model_comparison import sha256, environment, dense
-from module.comparison_data import load_target, TARGETS
-from module.comparison_models import build_model, save_model
-from module.comparison_distribution import grid_chunks
+from module.config_io import sha256
+from module.experiments.comparison.evaluation import environment
+from module.experiments.comparison.data import load_target, TARGETS
+from module.experiments.comparison.models import build_model, dense, save_model
+from module.experiments.comparison.distribution import grid_chunks
 from module.raster import grid_shape
 from module.gamma_features import model_frame
 from module.raster import grid_indices

@@ -12,7 +12,7 @@ python run_analysis.py --targets c
 python run_analysis.py --stage distribute --targets c
 ```
 
-cの説明変数は`config/c/features.jsonc`、評価は`config/validation.json`、N値分布の保存元は`config/c/n_distribution.json`で指定します。深度は共通の`config/model.json`です。
+cの説明変数は`config/c/features.jsonc`、評価は`config/validation.json`、N値分布の保存元は`config/c/n_distribution.json`で指定します。深度は共通の`config/model.jsonc`です。
 この呼び出しでは実行時に学習と分布予測が行われます。
 
 ## 目的値と対象試験
@@ -44,7 +44,7 @@ cだけなら最新の完了結果を使用し、φと同時に実行すると�
 上流Nモデルまで含む独立した汎化精度とは扱いません。
 詳細は[最新の説明変数](soil_predictors.md)を参照してください。
 config/spatial.jsonをφ・γと共用し、同じ領域・10m格子・prop非0を予測します。
-config/model.jsonのprediction_depth_mで予測深度を指定します。画像の表示間隔はconfig/c/prediction.json、数値格子はconfig/spatial.jsonで指定します。
+config/model.jsoncのprediction_depth_mで予測深度を指定します。画像の表示間隔はconfig/c/prediction.json、数値格子はconfig/spatial.jsonで指定します。
 
 ## 評価・学習
 

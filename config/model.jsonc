@@ -1,4 +1,5 @@
 {
+  // 手法は autogluon、xgboost、tabpfn から選択。orcaの go.sh もこの設定を参照。
   "model": "autogluon",
   "training_min_depth_m": 0,
   "training_max_depth_m": 10,

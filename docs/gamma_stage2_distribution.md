@@ -6,7 +6,7 @@ F3＋深度の比較には `config/gamma/stage2/f3_distribution.json` を使い�
 python -m module.gamma_stage2_distribution --config config/gamma/stage2/f3_distribution.json --stage all
 ```
 
-設定は `config/gamma/stage2/f4_distribution.json`。予測深度は共通の `config/model.json` の `prediction_depth_m`（地表からの深度、m、0以上）で指定します。
+設定は `config/gamma/stage2/f4_distribution.json`。予測深度は共通の `config/model.jsonc` の `prediction_depth_m`（地表からの深度、m、0以上）で指定します。
 
 ```bash
 python -m module.gamma_stage2_distribution --stage all
